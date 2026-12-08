@@ -96,6 +96,12 @@ Run `npm start` in the folder, then paste `http://127.0.0.1:7777/manifest.json` 
 
 </details>
 
+## Support
+
+FastPick is free. If it saves you some buffering and you'd like to chip in:
+
+**Pix** (chave aleatória): `f112d41c-a70d-4209-a8ad-6cb607387810`
+
 ## Uninstall
 
 Run `uninstall.ps1` the same way as the installer, remove FastPick in Stremio (**Add-ons → FastPick → Uninstall**) and delete the folder.
