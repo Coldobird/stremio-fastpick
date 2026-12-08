@@ -20,6 +20,10 @@ func connectedTo(int) ([]int, bool) { return nil, false }
 func stopFFprobe(hash string) { runFor(exec.Command("pkill", "-f", "ffprobe.*"+hash), 15*time.Second) }
 
 // EnableRefreshSetting: the Stremio app's debug port can only be opened on Windows.
-func EnableRefreshSetting() bool { return false }
+func EnableRefreshSetting() (bool, error) { return false, nil }
+
+func RefreshSetting() string { return "" }
+
+func processPath(int) string { return "" }
 
 func DisableRefreshSetting() {}

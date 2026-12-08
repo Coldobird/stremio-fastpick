@@ -19,13 +19,15 @@ import (
 type StremioUI struct {
 	DebugURL string
 	Timeout  time.Duration
+	Log      func(Entry)
 	mu       sync.Mutex
 	checked  time.Time
 	ok       bool
+	logged   map[string]string // last entry logged of each type (the same problem is logged once)
 }
 
-func NewStremioUI() *StremioUI {
-	return &StremioUI{DebugURL: "http://127.0.0.1:9223", Timeout: 4 * time.Second}
+func NewStremioUI(log func(Entry)) *StremioUI {
+	return &StremioUI{DebugURL: "http://127.0.0.1:9223", Timeout: 4 * time.Second, Log: log, logged: map[string]string{}}
 }
 
 // Reachable: whether the app can be refreshed (its debug port answers). Remembered for a few seconds.
@@ -48,10 +50,13 @@ func (u *StremioUI) OffReason() string {
 	if runtime.GOOS != "windows" || u.Reachable() {
 		return ""
 	}
-	if processes()[stremioApp] == nil {
+	pids := processes()[stremioApp]
+	if len(pids) == 0 {
 		return ""
 	}
-	EnableRefreshSetting()
+	_, err := EnableRefreshSetting()
+	// (what is needed to tell why: whether the setting is there, why it could not be written, which Stremio runs)
+	u.logOnce(Entry{"type": "refresh-off", "setting": RefreshSetting(), "settingErr": errString(err), "stremio": processPath(pids[0])})
 	return "restart Stremio"
 }
 
@@ -98,6 +103,7 @@ func (u *StremioUI) Addons() []string {
     })()`)
 	var links []string
 	if json.Unmarshal([]byte(r), &links) != nil {
+		u.logOnce(Entry{"type": "addons", "err": "could not read the add-ons installed in Stremio: " + r})
 		return nil
 	}
 	return links
@@ -173,5 +179,17 @@ func (u *StremioUI) evaluate(wsURL, expression string) string {
 			return m.Error.Message
 		}
 		return "no result"
+	}
+}
+
+// logOnce logs e unless the last entry of its type said the same (these are checked on every request).
+func (u *StremioUI) logOnce(e Entry) {
+	b, _ := json.Marshal(e)
+	u.mu.Lock()
+	same := u.logged[e["type"].(string)] == string(b)
+	u.logged[e["type"].(string)] = string(b)
+	u.mu.Unlock()
+	if !same && u.Log != nil {
+		u.Log(e)
 	}
 }

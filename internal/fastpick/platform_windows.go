@@ -78,18 +78,30 @@ const (
 	policyFlag = "--remote-debugging-port=9223"
 )
 
-// EnableRefreshSetting returns true if it had to be added.
-func EnableRefreshSetting() bool {
+// EnableRefreshSetting: whether it had to be added, or why it could not be.
+func EnableRefreshSetting() (bool, error) {
 	k, _, err := registry.CreateKey(registry.CURRENT_USER, policyKey, registry.QUERY_VALUE|registry.SET_VALUE)
 	if err != nil {
-		return false
+		return false, err
 	}
 	defer k.Close()
 	current, _, _ := k.GetStringValue(stremioApp)
 	if strings.Contains(current, policyFlag) {
-		return false
+		return false, nil
 	}
-	return k.SetStringValue(stremioApp, strings.TrimSpace(current+" "+policyFlag)) == nil
+	err = k.SetStringValue(stremioApp, strings.TrimSpace(current+" "+policyFlag))
+	return err == nil, err
+}
+
+// RefreshSetting: the options set for Stremio's WebView ("": none).
+func RefreshSetting() string {
+	k, err := registry.OpenKey(registry.CURRENT_USER, policyKey, registry.QUERY_VALUE)
+	if err != nil {
+		return ""
+	}
+	defer k.Close()
+	v, _, _ := k.GetStringValue(stremioApp)
+	return v
 }
 
 func DisableRefreshSetting() {
@@ -105,4 +117,19 @@ func DisableRefreshSetting() {
 	} else {
 		_ = k.SetStringValue(stremioApp, rest)
 	}
+}
+
+// processPath: the program file a process runs ("": could not tell).
+func processPath(pid int) string {
+	h, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, uint32(pid))
+	if err != nil {
+		return ""
+	}
+	defer windows.CloseHandle(h)
+	buf := make([]uint16, windows.MAX_LONG_PATH)
+	n := uint32(len(buf))
+	if windows.QueryFullProcessImageName(h, 0, &buf[0], &n) != nil {
+		return ""
+	}
+	return windows.UTF16ToString(buf[:n])
 }

@@ -53,7 +53,7 @@ func Start(dir, version string, logo []byte) (*App, error) {
 	playback := &PlaybackMonitor{ServerPort: port, Log: log, OnStart: func() { app.OnPlaybackStart() }}
 	var ui UI
 	if cfg.AutoRefresh {
-		ui = NewStremioUI()
+		ui = NewStremioUI(log)
 	}
 	app = NewApp(AppOptions{Cfg: cfg, Version: version, Log: log, Playback: playback, LogFile: logFile, Logo: logo, UI: ui,
 		StateFile: filepath.Join(dir, "fastpick-state.json"), SettingsFile: filepath.Join(dir, "settings.json"),

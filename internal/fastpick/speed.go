@@ -77,12 +77,13 @@ func (r *Run) SilentFor(d time.Duration) bool { return r.FirstDl.IsZero() && tim
 // restarts, so a file that needs more than the line can ever give is not worth a solo test. 0 = not known yet.
 type LineCapacity struct {
 	file string
+	log  func(Entry)
 	mu   sync.Mutex
 	cap  float64
 }
 
-func NewLineCapacity(file string) *LineCapacity {
-	l := &LineCapacity{file: file}
+func NewLineCapacity(file string, log func(Entry)) *LineCapacity {
+	l := &LineCapacity{file: file, log: log}
 	if b, err := os.ReadFile(file); file != "" && err == nil {
 		var saved struct {
 			LineCap float64 `json:"lineCap"`
@@ -101,10 +102,7 @@ func (l *LineCapacity) Observe(bytesPerSec float64) {
 		return
 	}
 	l.cap = bytesPerSec
-	if l.file != "" {
-		b, _ := json.Marshal(map[string]float64{"lineCap": math.Round(l.cap)})
-		_ = os.WriteFile(l.file, b, 0o644)
-	}
+	saveJSON(l.file, map[string]float64{"lineCap": math.Round(l.cap)}, l.log)
 }
 
 // CanReach: can a file needing `need` bytes/s (with margin) be confirmed on this line? Unknown capacity: assume yes.

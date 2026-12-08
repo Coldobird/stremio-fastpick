@@ -190,7 +190,7 @@ func setup(dir string) error {
 	if err != nil {
 		return fmt.Errorf("FastPick could not be set to start with Windows: %w", err)
 	}
-	settingAdded := fastpick.EnableRefreshSetting()
+	settingAdded, _ := fastpick.EnableRefreshSetting() // (if it failed, FastPick logs why when Stremio runs)
 
 	if err := startDetached(exe, "--serve"); err != nil {
 		return fmt.Errorf("FastPick did not start: %w", err)

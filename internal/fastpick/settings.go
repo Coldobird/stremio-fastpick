@@ -24,15 +24,16 @@ type SettingsValues struct {
 // Settings are saved in settings.json. Guarded by the app's lock.
 type Settings struct {
 	file   string
+	log    func(Entry)
 	values SettingsValues
 }
 
-func NewSettings(file string) *Settings {
+func NewSettings(file string, log func(Entry)) *Settings {
 	saved := SettingsValues{AudioMode: "prefer"}
 	if b, err := os.ReadFile(file); file != "" && err == nil {
 		_ = json.Unmarshal(b, &saved)
 	}
-	return &Settings{file: file, values: validSettings(saved)}
+	return &Settings{file: file, log: log, values: validSettings(saved)}
 }
 
 func (s *Settings) Values() SettingsValues { return s.values }
@@ -61,10 +62,7 @@ func (s *Settings) Update(form url.Values) SettingsValues {
 		v.AudioMode = form.Get("audioMode")
 	}
 	s.values = validSettings(v)
-	if s.file != "" {
-		b, _ := json.MarshalIndent(s.values, "", "  ")
-		_ = os.WriteFile(s.file, b, 0o644)
-	}
+	saveJSON(s.file, s.values, s.log)
 	return s.values
 }
 
@@ -72,6 +70,7 @@ func (s *Settings) Update(form url.Values) SettingsValues {
 // Saved in a small JSON file. Guarded by the app's lock.
 type ShowHistory struct {
 	file  string
+	log   func(Entry)
 	shows map[string]historyEntry
 }
 
@@ -82,8 +81,8 @@ type historyEntry struct {
 
 const historyKeep = 30 * 24 * time.Hour // a month: swarms change
 
-func NewShowHistory(file string) *ShowHistory {
-	h := &ShowHistory{file: file, shows: map[string]historyEntry{}}
+func NewShowHistory(file string, log func(Entry)) *ShowHistory {
+	h := &ShowHistory{file: file, log: log, shows: map[string]historyEntry{}}
 	if b, err := os.ReadFile(file); file != "" && err == nil {
 		_ = json.Unmarshal(b, &h.shows)
 	}
@@ -105,8 +104,16 @@ func (h *ShowHistory) Record(id string, slow bool) {
 			delete(h.shows, show) // too old to use
 		}
 	}
-	if h.file != "" {
-		b, _ := json.Marshal(h.shows)
-		_ = os.WriteFile(h.file, b, 0o644)
+	saveJSON(h.file, h.shows, h.log)
+}
+
+// saveJSON writes v to file (no file: nothing to save). A failed save is logged: it would otherwise be lost silently.
+func saveJSON(file string, v any, log func(Entry)) {
+	if file == "" {
+		return
+	}
+	b, _ := json.MarshalIndent(v, "", "  ")
+	if err := os.WriteFile(file, b, 0o644); err != nil && log != nil {
+		log(Entry{"type": "error", "err": "could not save: " + err.Error()})
 	}
 }

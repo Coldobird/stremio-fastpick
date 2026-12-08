@@ -2,6 +2,7 @@ package fastpick
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -106,8 +107,8 @@ type App struct {
 }
 
 func NewApp(o AppOptions) *App {
-	a := &App{AppOptions: o, history: NewShowHistory(o.HistoryFile), line: NewLineCapacity(o.StateFile),
-		settings: NewSettings(o.SettingsFile), speedCache: NewSpeedCache(ms(o.Cfg.SpeedCacheMs)),
+	a := &App{AppOptions: o, history: NewShowHistory(o.HistoryFile, o.Log), line: NewLineCapacity(o.StateFile, o.Log),
+		settings: NewSettings(o.SettingsFile, o.Log), speedCache: NewSpeedCache(ms(o.Cfg.SpeedCacheMs)),
 		predictions: map[string]*Prediction{}, tests: map[string]*SpeedTest{}}
 	a.Stremio = NewStremioServer(o.Cfg.StremioServer, func() bool { return !o.Playback.Active() })
 	a.audio = NewAudioCheck(&a.mu, a.Stremio, a.settings)
@@ -386,7 +387,11 @@ func (a *App) Listen(port int) (int, error) {
 		return 0, err
 	}
 	a.server = &http.Server{Handler: a}
-	go func() { _ = a.server.Serve(ln) }()
+	go func() {
+		if err := a.server.Serve(ln); !errors.Is(err, http.ErrServerClosed) {
+			a.Log(Entry{"type": "error", "err": "server stopped: " + err.Error()})
+		}
+	}()
 	return ln.Addr().(*net.TCPAddr).Port, nil
 }
 
