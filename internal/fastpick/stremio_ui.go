@@ -48,7 +48,7 @@ func (u *StremioUI) OffReason() string {
 	if runtime.GOOS != "windows" || u.Reachable() {
 		return ""
 	}
-	if processes("IMAGENAME eq " + stremioApp)[stremioApp] == nil {
+	if processes()[stremioApp] == nil {
 		return ""
 	}
 	EnableRefreshSetting()

@@ -1,7 +1,6 @@
 package fastpick
 
 import (
-	"encoding/csv"
 	"errors"
 	"math"
 	"os"
@@ -20,12 +19,6 @@ import (
 
 // Background monitors: playback detection, streaming-server watchdog, prediction self-check.
 
-// commandOutput runs a program without a window; ok=false if it failed.
-func commandOutput(name string, args ...string) (string, bool) {
-	b, err := HiddenCommand(name, args...).Output()
-	return string(b), err == nil
-}
-
 // runFor runs cmd, stopping it after d (a hung helper must not hold up what waits for it).
 func runFor(cmd *exec.Cmd, d time.Duration) {
 	if cmd.Start() != nil {
@@ -34,29 +27,6 @@ func runFor(cmd *exec.Cmd, d time.Duration) {
 	t := time.AfterFunc(d, func() { _ = cmd.Process.Kill() })
 	_ = cmd.Wait()
 	t.Stop()
-}
-
-// processes: image name (lower case) -> pids, from tasklist.
-func processes(filter ...string) map[string][]int {
-	args := []string{"/FO", "CSV", "/NH"}
-	if len(filter) > 0 {
-		args = append(args, "/FI", filter[0])
-	}
-	out, ok := commandOutput("tasklist", args...)
-	if !ok {
-		return nil
-	}
-	r := csv.NewReader(strings.NewReader(out))
-	r.FieldsPerRecord = -1 // ("INFO: No tasks are running..." when nothing matches)
-	rows, _ := r.ReadAll()
-	procs := map[string][]int{}
-	for _, r := range rows {
-		if len(r) >= 2 {
-			pid, _ := strconv.Atoi(r[1])
-			procs[strings.ToLower(r[0])] = append(procs[strings.ToLower(r[0])], pid)
-		}
-	}
-	return procs
 }
 
 // PlaybackMonitor: Stremio's player (mpv inside stremio-shell-ng.exe) streams from the local server over a
@@ -68,8 +38,8 @@ type PlaybackMonitor struct {
 	Log        func(Entry)
 	active     atomic.Bool
 	streak     int
-	playerPids map[int]bool
 	polls      int
+	isPlayer   map[int]bool // player processes, as of the last look
 	warned     bool
 }
 
@@ -117,34 +87,30 @@ func (p *PlaybackMonitor) poll() {
 	}
 }
 
-// windowsPlayers: player processes connected to the streaming server (ok=false: could not tell).
+// windowsPlayers: player processes connected to the streaming server (ok=false: could not tell). With no player
+// running (Stremio closed) it does not look at connections at all.
 func (p *PlaybackMonitor) windowsPlayers() ([]int, bool) {
-	if p.polls%5 == 0 { // processes rarely change: refresh every 5th poll
-		if procs := processes(); procs != nil {
-			p.playerPids = map[int]bool{}
-			for _, name := range players {
-				for _, pid := range procs[name] {
-					p.playerPids[pid] = true
-				}
+	if p.polls%5 == 0 { // players rarely start or stop: look every 5th poll
+		procs := processes()
+		if procs == nil {
+			return nil, false
+		}
+		p.isPlayer = map[int]bool{}
+		for _, name := range players {
+			for _, pid := range procs[name] {
+				p.isPlayer[pid] = true
 			}
 		}
 	}
 	p.polls++
-	out, ok := commandOutput("netstat", "-ano", "-p", "TCP")
+	if len(p.isPlayer) == 0 {
+		return nil, true
+	}
+	connected, ok := connectedTo(p.ServerPort)
 	if !ok {
 		return nil, false
 	}
-	var pids []int
-	suffix := ":" + strconv.Itoa(p.ServerPort)
-	for _, line := range strings.Split(out, "\n") {
-		f := strings.Fields(line)
-		if len(f) >= 5 && f[3] == "ESTABLISHED" && strings.HasSuffix(f[2], suffix) {
-			if pid, _ := strconv.Atoi(f[4]); p.playerPids[pid] {
-				pids = append(pids, pid)
-			}
-		}
-	}
-	return pids, true
+	return slices.DeleteFunc(connected, func(pid int) bool { return !p.isPlayer[pid] }), true
 }
 
 // unixPlayers: lsof -F lists "p<pid>" then "c<command>" for each process with an established connection to the
@@ -198,7 +164,7 @@ func (w *ServerWatchdog) Start(every time.Duration) {
 
 func (w *ServerWatchdog) check() {
 	defer logPanics(w.Log)
-	if w.Stremio.IsUp() {
+	if w.Stremio.IsUp() || processes()[stremioApp] == nil { // (app closed: nothing to watch)
 		w.downChecks = 0
 		return
 	}
@@ -206,9 +172,8 @@ func (w *ServerWatchdog) check() {
 	if w.downChecks < 2 || time.Since(w.lastStart) < 30*time.Second {
 		return
 	}
-	procs := processes()
-	if procs["stremio-shell-ng.exe"] == nil || procs["stremio-runtime.exe"] != nil {
-		return // app closed, or server still starting
+	if processes()["stremio-runtime.exe"] != nil {
+		return // server still starting
 	}
 	w.lastStart = time.Now()
 	cmd := HiddenCommand(filepath.Join(w.StremioDir, "stremio-runtime.exe"), filepath.Join(w.StremioDir, "server.js"))
@@ -265,6 +230,9 @@ func (c *SelfCheck) Start(every time.Duration) {
 
 func (c *SelfCheck) check() {
 	defer logPanics(c.Log)
+	if len(c.watching) == 0 && !c.Playback.Active() {
+		return // nothing to compare until something plays
+	}
 	stats := c.Stremio.AllStats()
 	if stats == nil {
 		return
