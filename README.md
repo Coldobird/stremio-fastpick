@@ -100,6 +100,8 @@ Run `npm start` in the folder, then paste `http://127.0.0.1:7777/manifest.json` 
 
 FastPick is free. If it saves you some buffering and you'd like to chip in:
 
+**[GitHub Sponsors](https://github.com/sponsors/Coldobird)** (card, from anywhere)
+
 **Pix** (chave aleatória): `f112d41c-a70d-4209-a8ad-6cb607387810`
 
 ## Uninstall
