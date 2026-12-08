@@ -4,8 +4,8 @@ FastPick is a local Stremio add-on that takes Torrentio's results, measures each
 own streaming server, and lists first the best quality that will play without buffering.
 
 - Install URL: `http://127.0.0.1:7777/manifest.json`
-- Installed by FastPick.exe to `%LOCALAPPDATA%\FastPick` (its files, log and settings) and started hidden at login by
-  `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\FastPick (Stremio addon).vbs`
+- Installed by FastPick.exe to `%LOCALAPPDATA%\Programs\FastPick` (its files, log and settings) and started at login by
+  the `FastPick` value in `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` (the exe has no window)
 - Log (requests, sessions, playback self-checks, watchdog): `fastpick-log.jsonl`, also at `/log`
 - Tests: `npm test` (runs against HTTP fakes of Stremio's server and Torrentio; no internet needed)
 

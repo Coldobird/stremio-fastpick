@@ -3,6 +3,7 @@
 # Usage: powershell -NoProfile -ExecutionPolicy Bypass -File uninstall.ps1
 $dir = $PSScriptRoot
 Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.CommandLine -like "*$dir\server.mjs*" } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
+Remove-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'FastPick' -ErrorAction SilentlyContinue
 Remove-Item -LiteralPath (Join-Path ([Environment]::GetFolderPath('Startup')) 'FastPick (Stremio addon).vbs') -ErrorAction SilentlyContinue
 # Only FastPick's debug-port option is removed; other options set for Stremio stay.
 $key = 'HKCU:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'

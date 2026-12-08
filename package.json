@@ -1,6 +1,6 @@
 {
   "name": "stremio-fastpick",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "description": "Stremio add-on that speed-tests Torrentio's sources on your own connection and lists first the best quality that won't buffer.",
   "license": "MIT",

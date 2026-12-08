@@ -54,7 +54,7 @@ The ⭐ is FastPick's current first choice. While testing is still going on it m
 <details>
 <summary><strong>Options</strong></summary>
 
-Put optional settings in a file named `config.json` in `%LOCALAPPDATA%FastPick`, then open FastPick.exe again:
+Put optional settings in a file named `config.json` in `%LOCALAPPDATA%\Programs\FastPick`, then open FastPick.exe again:
 
 ```json
 { "maxHeight": 2160, "autoRefresh": false }

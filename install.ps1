@@ -12,15 +12,11 @@ if ($version -lt [version]'20.10') { Write-Output "Node.js $version is too old. 
 # Node 20-21 need a flag for WebSocket (used to refresh the list in Stremio); newer versions have it built in.
 $flags = if ($version.Major -lt 22) { '--experimental-websocket --no-warnings' } else { '--no-warnings' }
 
-# Start at login, hidden. (Unicode file: the folder path may have accents.)
-$startup = [Environment]::GetFolderPath('Startup')
-$vbs = Join-Path $startup 'FastPick (Stremio addon).vbs'
-@"
-' Starts the FastPick Stremio add-on hidden at login (http://127.0.0.1:7777/manifest.json)
-Set sh = CreateObject("WScript.Shell")
-sh.CurrentDirectory = "$dir"
-sh.Run """$node"" $flags ""$dir\server.mjs""", 0, False
-"@ | Set-Content -Path $vbs -Encoding Unicode
+# Start at login without a window (Windows' Run list). The start-up script of older versions is removed: antivirus
+# programs flag hidden scripts in the Startup folder.
+$run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+Set-ItemProperty -Path $run -Name 'FastPick' -Value "conhost.exe --headless `"$node`" $flags `"$dir\server.mjs`""
+Remove-Item -LiteralPath (Join-Path ([Environment]::GetFolderPath('Startup')) 'FastPick (Stremio addon).vbs') -ErrorAction SilentlyContinue
 
 # Let FastPick refresh the list in the Stremio app (takes effect the next time Stremio starts).
 & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $dir 'tools\enable-refresh.ps1') | Out-Null
@@ -32,7 +28,7 @@ $owner = Get-PortOwner
 if ($owner -and $owner.Name -eq 'node.exe' -and $owner.CommandLine -like '*server.mjs*') { Stop-Process -Id $owner.ProcessId -Force; Start-Sleep -Milliseconds 500 }
 elseif ($owner) { Write-Output "Port 7777 is used by $($owner.Name). Close it and run this again."; exit 1 }
 
-Start-Process wscript.exe -ArgumentList "`"$vbs`""
+Start-Process $node -ArgumentList "$flags `"$dir\server.mjs`"" -WindowStyle Hidden
 $expected = (Get-Content (Join-Path $dir 'package.json') -Raw | ConvertFrom-Json).version
 for ($i = 0; $i -lt 20 -and -not $v; $i++) {
   Start-Sleep -Milliseconds 500
@@ -40,7 +36,7 @@ for ($i = 0; $i -lt 20 -and -not $v; $i++) {
 }
 $owner = Get-PortOwner
 if (-not $v -or $v -ne $expected -or -not ($owner.CommandLine -like "*$dir\server.mjs*")) {
-  Remove-Item -LiteralPath $vbs -ErrorAction SilentlyContinue
+  Remove-ItemProperty -Path $run -Name 'FastPick' -ErrorAction SilentlyContinue
   Write-Output 'FastPick did not start from this folder. Run "npm start" here to see why.'; exit 1
 }
 Write-Output "FastPick $v is running and will start with Windows."

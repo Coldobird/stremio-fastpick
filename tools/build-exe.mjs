@@ -22,7 +22,8 @@ header.writeUInt16LE(1, 10); header.writeUInt16LE(32, 12); // 256 x 256 (stored 
 header.writeUInt32LE(png.length, 14); header.writeUInt32LE(22, 18);
 fs.writeFileSync(`${DIST}/logo.ico`, Buffer.concat([header, png]));
 
-// 3. A copy of node.exe without its signature (it no longer matches once changed), with FastPick's icon and name.
+// 3. A copy of node.exe without its signature (it no longer matches once changed) or console window, with
+// FastPick's icon and name.
 const base = `${DIST}/node-base.exe`;
 const exe = fs.readFileSync(process.execPath);
 const pe = exe.readUInt32LE(0x3c);
@@ -30,6 +31,7 @@ const security = pe + 24 + 144; // PE32+ optional header: data directory 4 (cert
 const certAt = exe.readUInt32LE(security);
 const unsigned = certAt ? exe.subarray(0, certAt) : exe;
 unsigned.writeUInt32LE(0, security); unsigned.writeUInt32LE(0, security + 4);
+unsigned.writeUInt16LE(2, pe + 24 + 68); // Windows GUI subsystem: no console window (at login or when opened)
 fs.writeFileSync(base, unsigned);
 const version = `${pkg.version}.0`;
 await rcedit(base, {
