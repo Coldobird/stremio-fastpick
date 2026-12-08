@@ -55,7 +55,7 @@ func validSettings(v SettingsValues) SettingsValues {
 	}
 	seen := map[string]bool{}
 	for _, l := range v.Sources {
-		if base := AddonBase(l, true); base != "" && !seen[base] && len(out.Sources) < MaxSources {
+		if base := AddonBase(l); base != "" && !seen[base] && len(out.Sources) < MaxSources {
 			seen[base] = true
 			out.Sources = append(out.Sources, base)
 		}
@@ -86,11 +86,11 @@ func (s *Settings) Update(form url.Values) SettingsValues {
 var trailingManifest = regexp.MustCompile(`/manifest\.json$`)
 
 // AddonBase is an add-on's base address from a link to it: a pasted ".../manifest.json" link (with the add-on's own
-// settings) works. "" for anything else; http only if allowHttp.
-func AddonBase(link string, allowHTTP bool) string {
+// settings) works. "" for anything else.
+func AddonBase(link string) string {
 	trimmed := strings.TrimRight(trailingManifest.ReplaceAllString(strings.TrimSpace(link), ""), "/")
 	u, err := url.Parse(trimmed)
-	if err != nil || u.Host == "" || !(u.Scheme == "https" || allowHTTP && u.Scheme == "http") {
+	if err != nil || u.Host == "" || u.Scheme != "https" && u.Scheme != "http" {
 		return ""
 	}
 	return strings.TrimRight(u.String(), "/")

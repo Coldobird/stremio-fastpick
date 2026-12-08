@@ -2,6 +2,7 @@ package fastpick
 
 import (
 	"encoding/json"
+	"maps"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -19,9 +20,7 @@ func NewLog(file string) func(Entry) {
 	var mu sync.Mutex
 	return func(e Entry) {
 		line := map[string]any{"at": time.Now().UTC().Format("2006-01-02T15:04:05.000Z")}
-		for k, v := range e {
-			line[k] = v
-		}
+		maps.Copy(line, e)
 		b, err := json.Marshal(line)
 		if err != nil {
 			return

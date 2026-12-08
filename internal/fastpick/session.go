@@ -332,13 +332,7 @@ func (t *SpeedTest) loop() {
 // soloRun is the solo run that speaks for a file: a re-test (later round) once it has measured as long as the
 // previous one.
 func (t *SpeedTest) soloRun(st *Tester) *Run {
-	if st.Solo == nil || st.LastSolo == nil {
-		if st.Solo != nil {
-			return st.Solo
-		}
-		return st.LastSolo
-	}
-	if st.Solo.Done || len(st.Solo.Speeds) >= len(st.LastSolo.Speeds) {
+	if st.Solo != nil && (st.LastSolo == nil || st.Solo.Done || len(st.Solo.Speeds) >= len(st.LastSolo.Speeds)) {
 		return st.Solo
 	}
 	return st.LastSolo

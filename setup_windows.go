@@ -26,6 +26,7 @@ import (
 // "FastPick.exe --setup"; its uninstaller runs "FastPick.exe --uninstall" first.
 
 const (
+	port    = 7777
 	runKey  = `Software\Microsoft\Windows\CurrentVersion\Run`
 	runName = "FastPick"
 	// Uninstall entry of FastPick.exe 1.1.x (the installer makes its own now).
@@ -237,7 +238,7 @@ func openSettings() error {
 			return err
 		}
 		if !waitForVersion() {
-			return errors.New("FastPick did not start. Is another program using port 7777?")
+			return fmt.Errorf("FastPick did not start. Is another program using port %d?", port)
 		}
 	}
 	openLink(fmt.Sprintf("http://127.0.0.1:%d/configure", port))

@@ -24,8 +24,6 @@ var (
 	logo []byte
 )
 
-const port = 7777
-
 func main() {
 	serve := flag.Bool("serve", false, "run the add-on")
 	dir := flag.String("dir", "", "folder for config, settings and log (default: next to the program)")

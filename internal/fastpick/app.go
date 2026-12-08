@@ -191,7 +191,7 @@ func (a *App) Streams(typ, id string) []Stream {
 	if off != "" {
 		rows = append([]Stream{refreshOffRow(t)}, rows...)
 	}
-	s := &shownList{measured: false, slow: t.SlowSources(), final: !t.Running, at: time.Now(), round: t.Round}
+	s := &shownList{slow: t.SlowSources(), final: !t.Running, at: time.Now(), round: t.Round}
 	if items := t.Items(); len(items) > 0 {
 		s.top, s.measured = items[0].C.Hash, measured[items[0].V.Kind]
 	}

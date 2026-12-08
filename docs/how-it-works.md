@@ -77,4 +77,3 @@ The Go code is in `internal/fastpick` (package `fastpick`); `main.go` is the pro
 | `stremio_ui.go`, `platform_*.go` | Refreshes the list in the Stremio app; Windows-specific bits |
 | `config.go` | Options and their defaults (`config.json`) |
 | `installer/fastpick.iss`, `tools/build.ps1` | The setup, and the build of both exes; pushing a `v*` tag builds and releases them on GitHub |
-| `lite/` | FastPick Lite, the hosted estimate-only version (Node.js, `npm run lite`) |

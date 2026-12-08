@@ -2,6 +2,7 @@ package fastpick
 
 import (
 	"fmt"
+	"maps"
 	"math"
 	"net/url"
 	"slices"
@@ -121,10 +122,7 @@ func PresentStreams(t *SpeedTest) []Stream {
 	if !t.serverUp {
 		out := make([]Stream, len(t.tio))
 		for i, s := range t.tio {
-			row := Stream{}
-			for k, v := range s {
-				row[k] = v
-			}
+			row := maps.Clone(s)
 			row["name"] = "FastPick\nnot tested"
 			row["title"] = "⚠️ Stremio's streaming server is not running — not tested\n" + s.Text()
 			delete(row, "description")
@@ -154,10 +152,7 @@ func PresentStreams(t *SpeedTest) []Stream {
 		rows = append(rows, statusRow(t))
 	}
 	for i, it := range items {
-		row := Stream{}
-		for k, v := range it.C.Raw {
-			row[k] = v
-		}
+		row := maps.Clone(it.C.Raw)
 		// The ⭐ marks a source that may play: never a dead one, one nobody seeds, or a sample/extra.
 		star := ""
 		if i == 0 && !slices.Contains([]string{"dead", "nopeers", "wrongfile"}, it.V.Kind) {
