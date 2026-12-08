@@ -35,7 +35,7 @@ When you open a movie or episode, FastPick has Stremio download a small part of 
 - It can check which files have the audio language you want, and put those first or show only those.
 - It tests the torrent add-ons you have installed in Stremio, with their settings, or Torrentio if it can't tell.
 
-You choose the audio language on FastPick's settings page. Open it from the Start menu, or in Stremio go to **Add-ons → FastPick → Configure**.
+You choose the audio language on FastPick's settings page. Open it from the Start menu, or in Stremio go to **Add-ons → FastPick → Configure**. Stremio warns that you are leaving it the first time: tick **Trust this site forever** and it won't ask again.
 
 <p align="center"><img src="docs/screenshots/settings.png" width="360" alt="FastPick settings: audio language, and what to do with sources that have it"></p>
 
