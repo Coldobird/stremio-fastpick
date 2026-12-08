@@ -9,27 +9,54 @@ import (
 	"net"
 	"net/url"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
 )
 
-// Sources is where candidates come from: torrent add-ons (streams; Torrentio unless others are chosen), Cinemeta
-// (runtime), UDP trackers (live seeders).
+// Sources is where candidates come from: torrent add-ons (streams), Cinemeta (runtime), UDP trackers (live seeders).
+// The add-ons are the ones chosen on the settings page, else the ones installed in the Stremio app, else Torrentio.
 type Sources struct {
-	cfg Config
-	// addons: the add-on base addresses to ask for streams (empty: Torrentio with cfg.TorrentioConfig).
-	addons func() []string
+	cfg       Config
+	chosen    func() []string // add-on base addresses from the settings page
+	installed func() []string // manifest links of the stream add-ons installed in Stremio (nil: cannot tell)
+	mu        sync.Mutex
+	// installed add-ons that answered with streams but no torrent (WatchHub, ratings...): not asked again until
+	// FastPick restarts
+	notTorrent map[string]bool
 }
 
-func NewSources(cfg Config, addons func() []string) *Sources { return &Sources{cfg, addons} }
+func NewSources(cfg Config, chosen, installed func() []string) *Sources {
+	return &Sources{cfg: cfg, chosen: chosen, installed: installed, notTorrent: map[string]bool{}}
+}
+
+// installedAddons: the installed stream add-ons worth asking, without Stremio's own local-files add-on.
+func (s *Sources) installedAddons() []string {
+	links := s.installed()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var out []string
+	for _, link := range links {
+		base := AddonBase(link)
+		if base != "" && !strings.HasPrefix(base, s.cfg.StremioServer) && !s.notTorrent[base] && !slices.Contains(out, base) {
+			out = append(out, base)
+		}
+	}
+	return out
+}
 
 // Streams from every add-on, without duplicates (same torrent and file). An add-on that fails is left out; if all
 // fail, the first error goes up.
 func (s *Sources) Streams(typ, id string) ([]Stream, error) {
-	bases := s.addons()
+	bases := s.chosen()
+	auto := len(bases) == 0
+	if auto {
+		bases = s.installedAddons()
+	}
 	if len(bases) == 0 {
+		auto = false
 		torrentio := s.cfg.TorrentioURL
 		if s.cfg.TorrentioConfig != "" {
 			torrentio += "/" + s.cfg.TorrentioConfig
@@ -59,9 +86,16 @@ func (s *Sources) Streams(typ, id string) ([]Stream, error) {
 			continue
 		}
 		ok = true
+		if auto && len(list) > 0 && !slices.ContainsFunc(list, func(st Stream) bool { return st.InfoHash() != "" }) {
+			s.mu.Lock()
+			s.notTorrent[bases[i]] = true
+			s.mu.Unlock()
+		}
 		for _, st := range list {
 			if st.InfoHash() == "" {
-				out = append(out, st) // streams without a torrent pass through untouched
+				if !auto {
+					out = append(out, st) // streams without a torrent from a chosen add-on pass through untouched
+				}
 				continue
 			}
 			key := fmt.Sprintf("%s/%d", strings.ToLower(st.InfoHash()), st.FileIdx())

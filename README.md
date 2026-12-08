@@ -33,7 +33,7 @@ When you open a movie or episode, FastPick has Stremio download a small part of 
 - Testing stops when you press play.
 - Dead sources and samples are marked and moved down.
 - It can check which files have the audio language you want, and put those first or show only those.
-- Sources come from Torrentio unless you choose up to 5 other torrent add-ons, such as MediaFusion or Torrentio with your own settings.
+- It tests the torrent add-ons you have installed in Stremio, with their settings. Torrentio is the default if it can't tell, and you can also choose up to 5 add-ons yourself.
 
 You choose the audio language and the add-ons on FastPick's settings page. Open it from the Start menu, or in Stremio go to **Add-ons → FastPick → Configure**.
 
@@ -69,7 +69,7 @@ Put optional settings in a file named `config.json` in `%LOCALAPPDATA%\Programs\
 | Option | Default | What it does |
 |---|---|---|
 | `maxHeight` | `1080` | Highest resolution to include. `2160` includes 4K. |
-| `autoRefresh` | `true` | Update the list in Stremio by itself. With `false`, the list waits up to 15 s for results. |
+| `autoRefresh` | `true` | Update the list in Stremio by itself and find your installed add-ons. With `false`, the list waits up to 15 s for results, and FastPick uses Torrentio unless you choose add-ons. |
 
 In Notepad, choose **Save as type → All files**, or Windows names the file `config.json.txt`.
 
@@ -80,7 +80,7 @@ In Notepad, choose **Save as type → All files**, or Windows names the file `co
 
 FastPick runs on your PC. The tests use some of your internet data and, like any torrent, connect you to the people sharing the files. Apart from that it only talks to your torrent add-ons, to Cinemeta (for the length of the video) and to public torrent trackers (for seeder counts).
 
-To update the list, FastPick uses a debug port of the Stremio window that FastPick turns on. Only programs on your PC can reach it (127.0.0.1:9223), and they could also use it to control the Stremio window. If the list says **no auto-update**, close and reopen Stremio. Turn it off with `"autoRefresh": false`.
+To update the list and see which add-ons you have installed, FastPick uses a debug port of the Stremio window that FastPick turns on. Only programs on your PC can reach it (127.0.0.1:9223), and they could also use it to control the Stremio window. If the list says **no auto-update**, close and reopen Stremio. Turn it off with `"autoRefresh": false`.
 
 </details>
 

@@ -576,3 +576,21 @@ func TestReadsEveryTorrentAddonChosenOnTheConfigurePageInEitherCommonFormatWitho
 	h.Expect.Equal([]string{"Show 1080p x265-OTHER", "Show 720p x264-TIO"}, names)
 	h.Expect.Match(`^✅[^\n]*\nShow 1080p x265-OTHER\n[^\n]*💾`, list.Pick().Title())
 }
+
+func TestWithNoAddonsChosenUsesTheTorrentAddonsInstalledInStremio(t *testing.T) {
+	h := NewHarness(t, HarnessOptions{Connected: true})
+	installed, web := NewFakeAddons(), NewFakeAddons()
+	t.Cleanup(installed.Stop)
+	t.Cleanup(web.Stop)
+	h.Title("tt32", []File{{Name: "Movie 1080p x264-NOT-INSTALLED", SizeGB: 2, Cap: 3 * MB}})
+	h.Stremio.AddSwarm(hashOf(998), SwarmOptions{Cap: 3 * MB})
+	installed.SetStreams("tt32", []File{{Name: "Movie 1080p x265-INSTALLED", SizeGB: 2, Hash: hashOf(998), Plain: true}}, 0)
+	web.SetStreams("tt32", []File{{Name: "Watch on the web", URL: "https://example.com/watch"}}, 0)
+	h.App.Install(installed.URL()+"/manifest.json", web.URL()+"/manifest.json")
+	h.Start()
+	list := h.Open("tt32")
+	h.Expect.Equal([]string{"Movie 1080p x265-INSTALLED"}, list.FileNames())
+	for _, r := range list.Rows {
+		h.Expect.True(!r.Has("url"), "a web link from an installed add-on is not FastPick's to list")
+	}
+}

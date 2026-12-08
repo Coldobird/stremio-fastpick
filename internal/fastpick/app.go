@@ -42,6 +42,7 @@ type UI interface {
 	OffReason() string
 	Refresh(typ, id string) string
 	Showing(typ, id string) *bool
+	Addons() []string // manifest links of the stream add-ons installed in the app (nil: cannot tell)
 }
 
 // Verdicts that come from a measurement (the list shows something better than "Testing…").
@@ -114,6 +115,11 @@ func NewApp(o AppOptions) *App {
 		a.mu.Lock()
 		defer a.mu.Unlock()
 		return a.settings.Values().Sources
+	}, func() []string {
+		if a.UI == nil {
+			return nil
+		}
+		return a.UI.Addons()
 	})
 	a.warm = NewWarmPool(&a.mu, a.Stremio)
 	return a

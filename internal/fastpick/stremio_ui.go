@@ -84,6 +84,25 @@ func (u *StremioUI) Showing(typ, id string) *bool {
 	return nil
 }
 
+// Addons: manifest links of the stream add-ons installed in the app (FastPick itself left out), or nil when it cannot
+// tell. Stremio keeps your profile, add-ons included, in its page's storage.
+func (u *StremioUI) Addons() []string {
+	if !u.Reachable() {
+		return nil
+	}
+	r := u.run(`(() => {
+      const p = JSON.parse(localStorage.getItem('profile') || 'null');
+      if (!Array.isArray(p?.addons)) return 'no profile';
+      return JSON.stringify(p.addons.filter((a) => a.manifest?.id !== 'local.fastpick' &&
+        (a.manifest?.resources || []).some((r) => (r?.name || r) === 'stream')).map((a) => a.transportUrl));
+    })()`)
+	var links []string
+	if json.Unmarshal([]byte(r), &links) != nil {
+		return nil
+	}
+	return links
+}
+
 func jsString(s string) string {
 	b, _ := json.Marshal(s)
 	return string(b)

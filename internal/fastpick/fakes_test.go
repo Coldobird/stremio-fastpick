@@ -250,7 +250,8 @@ type File struct {
 	Delay   time.Duration // time before the first peer answers
 	Ramp    time.Duration
 	Audio   []string
-	Seeders int // 0: 50
+	Seeders int    // 0: 50
+	URL     string // a stream that is not a torrent (a web link)
 }
 
 // stream is the file as an add-on lists it.
@@ -258,6 +259,9 @@ func (f File) stream() map[string]any {
 	res := f.Res
 	if res == "" {
 		res = "1080p"
+	}
+	if f.URL != "" {
+		return map[string]any{"name": "Web\n" + res, "title": f.Name, "url": f.URL}
 	}
 	if f.Plain {
 		return map[string]any{"name": "Other\n" + res, "description": f.Name, "infoHash": f.Hash, "fileIdx": 0,
@@ -361,6 +365,7 @@ type FakeStremioApp struct {
 	refreshed []*StreamList
 	failures  int
 	off       string
+	installed []string
 }
 
 func NewFakeStremioApp(connected bool, fetchList func(typ, id string) *StreamList) *FakeStremioApp {
@@ -404,6 +409,22 @@ func (a *FakeStremioApp) OffReason() string {
 		return ""
 	}
 	return a.off
+}
+
+// Install adds stream add-ons to the app (their manifest links).
+func (a *FakeStremioApp) Install(links ...string) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.installed = append(a.installed, links...)
+}
+
+func (a *FakeStremioApp) Addons() []string {
+	if !a.connected {
+		return nil
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return append([]string(nil), a.installed...)
 }
 
 func (a *FakeStremioApp) Showing(typ, id string) *bool {
