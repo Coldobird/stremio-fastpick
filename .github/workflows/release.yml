@@ -1,4 +1,4 @@
-# Pushing a tag like v1.2.0 tests FastPick, builds FastPick-Setup.exe and publishes it as that version's release.
+# Pushing a tag like v0.2.1 tests FastPick, builds FastPick-Setup.exe and publishes it as that version's release.
 # The README links to releases/latest/download/FastPick-Setup.exe.
 name: Release
 on:
