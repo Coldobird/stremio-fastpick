@@ -1,0 +1,8 @@
+# Local state and logs (per machine)
+fastpick-log*.jsonl
+fastpick-state.json
+settings.json
+show-history.json
+stremio-runtime.log
+node_modules/
+config.json
