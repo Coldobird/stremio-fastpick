@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"net/url"
 	"os"
-	"regexp"
 	"strings"
 	"time"
 )
@@ -16,14 +15,10 @@ var AudioModes = []struct{ Key, Label string }{
 	{"only", "Show only those"},
 }
 
-const MaxSources = 5
-
-// SettingsValues are changed from the add-on's Configure page in Stremio. Sources: torrent add-ons to read
-// (empty: Torrentio).
+// SettingsValues are changed from the add-on's Configure page in Stremio.
 type SettingsValues struct {
-	AudioLang string   `json:"audioLang"`
-	AudioMode string   `json:"audioMode"`
-	Sources   []string `json:"sources"`
+	AudioLang string `json:"audioLang"`
+	AudioMode string `json:"audioMode"`
 }
 
 // Settings are saved in settings.json. Guarded by the app's lock.
@@ -44,7 +39,7 @@ func (s *Settings) Values() SettingsValues { return s.values }
 
 // validSettings: unknown values fall back to the defaults.
 func validSettings(v SettingsValues) SettingsValues {
-	out := SettingsValues{AudioMode: "prefer", Sources: []string{}}
+	out := SettingsValues{AudioMode: "prefer"}
 	if LanguageByCode(v.AudioLang) != nil {
 		out.AudioLang = v.AudioLang
 	}
@@ -53,17 +48,10 @@ func validSettings(v SettingsValues) SettingsValues {
 			out.AudioMode = v.AudioMode
 		}
 	}
-	seen := map[string]bool{}
-	for _, l := range v.Sources {
-		if base := AddonBase(l); base != "" && !seen[base] && len(out.Sources) < MaxSources {
-			seen[base] = true
-			out.Sources = append(out.Sources, base)
-		}
-	}
 	return out
 }
 
-// Update applies what the Configure page sent (sources as text: one link per line) and saves it.
+// Update applies what the Configure page sent and saves it.
 func (s *Settings) Update(form url.Values) SettingsValues {
 	v := s.values
 	if form.Has("audioLang") {
@@ -72,28 +60,12 @@ func (s *Settings) Update(form url.Values) SettingsValues {
 	if form.Has("audioMode") {
 		v.AudioMode = form.Get("audioMode")
 	}
-	if form.Has("sources") {
-		v.Sources = strings.Fields(form.Get("sources"))
-	}
 	s.values = validSettings(v)
 	if s.file != "" {
 		b, _ := json.MarshalIndent(s.values, "", "  ")
 		_ = os.WriteFile(s.file, b, 0o644)
 	}
 	return s.values
-}
-
-var trailingManifest = regexp.MustCompile(`/manifest\.json$`)
-
-// AddonBase is an add-on's base address from a link to it: a pasted ".../manifest.json" link (with the add-on's own
-// settings) works. "" for anything else.
-func AddonBase(link string) string {
-	trimmed := strings.TrimRight(trailingManifest.ReplaceAllString(strings.TrimSpace(link), ""), "/")
-	u, err := url.Parse(trimmed)
-	if err != nil || u.Host == "" || u.Scheme != "https" && u.Scheme != "http" {
-		return ""
-	}
-	return strings.TrimRight(u.String(), "/")
 }
 
 // ShowHistory remembers which shows had slow sources last time, so the next episode can warn right away.

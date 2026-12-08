@@ -112,10 +112,6 @@ func NewApp(o AppOptions) *App {
 	a.Stremio = NewStremioServer(o.Cfg.StremioServer, func() bool { return !o.Playback.Active() })
 	a.audio = NewAudioCheck(&a.mu, a.Stremio, a.settings)
 	a.sources = NewSources(o.Cfg, func() []string {
-		a.mu.Lock()
-		defer a.mu.Unlock()
-		return a.settings.Values().Sources
-	}, func() []string {
 		if a.UI == nil {
 			return nil
 		}

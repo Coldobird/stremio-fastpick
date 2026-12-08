@@ -1,6 +1,6 @@
 # How FastPick works (for developers)
 
-FastPick is a local Stremio add-on that takes the results of your torrent add-ons (the settings page's list, else the stream add-ons installed in the Stremio app, else Torrentio), measures each torrent's real download speed through Stremio's
+FastPick is a local Stremio add-on that takes the results of your torrent add-ons (the stream add-ons installed in the Stremio app, or Torrentio when it cannot tell), measures each torrent's real download speed through Stremio's
 own streaming server, and lists first the best quality that will play without buffering.
 
 - Install URL: `http://127.0.0.1:7777/manifest.json`

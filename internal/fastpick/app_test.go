@@ -561,15 +561,17 @@ func TestNoStarWhenTheTopSourceIsDead(t *testing.T) {
 	}
 }
 
-func TestReadsEveryTorrentAddonChosenOnTheConfigurePageInEitherCommonFormatWithoutDuplicates(t *testing.T) {
-	h := NewHarness(t, HarnessOptions{})
+func TestReadsEveryTorrentAddonInstalledInStremioInEitherCommonFormatWithoutDuplicates(t *testing.T) {
+	h := NewHarness(t, HarnessOptions{Connected: true})
 	other := NewFakeAddons()
 	t.Cleanup(other.Stop)
 	shared := h.Title("tt31:1:1", []File{{Name: "Show 720p x264-TIO", SizeGB: 0.4, Cap: 1 * MB, Res: "720p"}})[0]
 	h.Stremio.AddSwarm(hashOf(999), SwarmOptions{Cap: 3 * MB})
 	other.SetStreams("tt31:1:1", []File{shared, {Name: "Show 1080p x265-OTHER", SizeGB: 0.7, Hash: hashOf(999), Plain: true}}, 0)
+	h.App.Install(h.Addons.URL()+"/manifest.json", other.URL()+"/manifest.json")
 	h.Start()
-	h.Configure(map[string]string{"audioLang": "", "audioMode": "prefer", "sources": h.Addons.URL() + "/manifest.json\n" + other.URL()})
+	h.Open("tt31:1:1")
+	h.Finished("tt31:1:1")
 	list := h.Open("tt31:1:1")
 	names := list.FileNames()
 	sort.Strings(names)
@@ -577,7 +579,7 @@ func TestReadsEveryTorrentAddonChosenOnTheConfigurePageInEitherCommonFormatWitho
 	h.Expect.Match(`^✅[^\n]*\nShow 1080p x265-OTHER\n[^\n]*💾`, list.Pick().Title())
 }
 
-func TestWithNoAddonsChosenUsesTheTorrentAddonsInstalledInStremio(t *testing.T) {
+func TestUsesOnlyTheTorrentAddonsInstalledInStremio(t *testing.T) {
 	h := NewHarness(t, HarnessOptions{Connected: true})
 	installed, web := NewFakeAddons(), NewFakeAddons()
 	t.Cleanup(installed.Stop)

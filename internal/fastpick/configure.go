@@ -86,11 +86,6 @@ func ConfigurePage(v SettingsValues, saved bool) string {
     <fieldset>
       <legend>Sources with that audio</legend>` + modes.String() + `
     </fieldset>
-    <fieldset>
-      <label class="label" for="sources">Torrent add-ons</label>
-      <textarea id="sources" name="sources" rows="3" spellcheck="false" placeholder="Empty: the torrent add-ons installed in Stremio">` + html.EscapeString(strings.Join(v.Sources, "\n")) + `</textarea>
-      <p class="hint">Leave empty to use the torrent add-ons installed in Stremio (Torrentio if FastPick can't tell). To use others, paste up to ` + fmt.Sprint(MaxSources) + ` install links, one per line.</p>
-    </fieldset>
     <button type="submit">Save</button>
     ` + savedNote + `
   </form>

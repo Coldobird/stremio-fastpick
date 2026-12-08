@@ -17,10 +17,9 @@ import (
 )
 
 // Sources is where candidates come from: torrent add-ons (streams), Cinemeta (runtime), UDP trackers (live seeders).
-// The add-ons are the ones chosen on the settings page, else the ones installed in the Stremio app, else Torrentio.
+// The add-ons are the ones installed in the Stremio app, or Torrentio when FastPick cannot tell.
 type Sources struct {
 	cfg       Config
-	chosen    func() []string // add-on base addresses from the settings page
 	installed func() []string // manifest links of the stream add-ons installed in Stremio (nil: cannot tell)
 	mu        sync.Mutex
 	// installed add-ons that answered with streams but no torrent (WatchHub, ratings...): not asked again until
@@ -28,8 +27,8 @@ type Sources struct {
 	notTorrent map[string]bool
 }
 
-func NewSources(cfg Config, chosen, installed func() []string) *Sources {
-	return &Sources{cfg: cfg, chosen: chosen, installed: installed, notTorrent: map[string]bool{}}
+func NewSources(cfg Config, installed func() []string) *Sources {
+	return &Sources{cfg: cfg, installed: installed, notTorrent: map[string]bool{}}
 }
 
 // installedAddons: the installed stream add-ons worth asking, without Stremio's own local-files add-on.
@@ -50,13 +49,9 @@ func (s *Sources) installedAddons() []string {
 // Streams from every add-on, without duplicates (same torrent and file). An add-on that fails is left out; if all
 // fail, the first error goes up.
 func (s *Sources) Streams(typ, id string) ([]Stream, error) {
-	bases := s.chosen()
-	auto := len(bases) == 0
-	if auto {
-		bases = s.installedAddons()
-	}
-	if len(bases) == 0 {
-		auto = false
+	bases := s.installedAddons()
+	auto := len(bases) > 0
+	if !auto {
 		torrentio := s.cfg.TorrentioURL
 		if s.cfg.TorrentioConfig != "" {
 			torrentio += "/" + s.cfg.TorrentioConfig
@@ -94,7 +89,7 @@ func (s *Sources) Streams(typ, id string) ([]Stream, error) {
 		for _, st := range list {
 			if st.InfoHash() == "" {
 				if !auto {
-					out = append(out, st) // streams without a torrent from a chosen add-on pass through untouched
+					out = append(out, st) // Torrentio's streams without a torrent pass through untouched
 				}
 				continue
 			}
@@ -207,4 +202,16 @@ func scrapeOne(tr Tracker, hashes []string, timeout time.Duration) map[string]Li
 		}
 	}
 	return out
+}
+
+var trailingManifest = regexp.MustCompile(`/manifest\.json$`)
+
+// AddonBase is an add-on's base address from its manifest link (which carries the add-on's own settings), or "".
+func AddonBase(link string) string {
+	trimmed := strings.TrimRight(trailingManifest.ReplaceAllString(strings.TrimSpace(link), ""), "/")
+	u, err := url.Parse(trimmed)
+	if err != nil || u.Host == "" || u.Scheme != "https" && u.Scheme != "http" {
+		return ""
+	}
+	return strings.TrimRight(u.String(), "/")
 }
