@@ -178,8 +178,8 @@ func PresentStreams(t *SpeedTest) []Stream {
 var infoHints = map[string]any{"notWebReady": true}
 
 // refreshOffRow is shown first when the list can no longer update itself in the app (see StremioUI.OffReason).
-func refreshOffRow(t *SpeedTest) Stream {
-	return Stream{"name": "ℹ️ Info\n⚠️ no auto-update", "title": "Restart Stremio to turn it back on", "externalUrl": reopenURL(t), "behaviorHints": infoHints}
+func refreshOffRow(t *SpeedTest, fix string) Stream {
+	return Stream{"name": "ℹ️ Info\n⚠️ no auto-update", "title": fix, "externalUrl": reopenURL(t), "behaviorHints": infoHints}
 }
 
 func reopenURL(t *SpeedTest) string {

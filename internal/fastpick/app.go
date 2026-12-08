@@ -192,7 +192,7 @@ func (a *App) Streams(typ, id string) []Stream {
 	defer a.mu.Unlock()
 	rows := PresentStreams(t)
 	if off != "" {
-		rows = append([]Stream{refreshOffRow(t)}, rows...)
+		rows = append([]Stream{refreshOffRow(t, off)}, rows...)
 	}
 	s := &shownList{slow: t.SlowSources(), final: !t.Running, at: time.Now(), round: t.Round}
 	if items := t.Items(); len(items) > 0 {

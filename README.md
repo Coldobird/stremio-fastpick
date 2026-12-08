@@ -15,7 +15,7 @@
 1. [Download FastPick-Setup.exe](https://github.com/Coldobird/stremio-fastpick/releases/latest/download/FastPick-Setup.exe) and open it.
 2. Click **Install** when Stremio asks.
 
-Setup takes a few seconds and needs no admin rights. FastPick has no window: open it from the Start menu to change its settings.
+Setup takes a few seconds and needs no admin rights. (On PCs where only an administrator may change Stremio's settings, Windows asks once; say no and FastPick can't update its list or see your add-ons.) FastPick has no window: open it from the Start menu to change its settings.
 
 **Windows 10/11 · Stremio 5 desktop app**
 

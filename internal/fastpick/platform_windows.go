@@ -78,24 +78,42 @@ const (
 	policyFlag = "--remote-debugging-port=9223"
 )
 
-// EnableRefreshSetting: whether it had to be added, or why it could not be.
+// EnableRefreshSetting: whether it had to be added, or why it could not be. Some PCs let only administrators
+// change policies, even a user's own (registry.ErrAccessDenied): see RefreshSettingFor.
 func EnableRefreshSetting() (bool, error) {
-	k, _, err := registry.CreateKey(registry.CURRENT_USER, policyKey, registry.QUERY_VALUE|registry.SET_VALUE)
+	return enableRefreshSetting(registry.CURRENT_USER, policyKey)
+}
+
+func enableRefreshSetting(root registry.Key, path string) (bool, error) {
+	current := refreshSetting(root, path)
+	if strings.Contains(current, policyFlag) {
+		return false, nil // (already there: nothing to write, which may not be allowed)
+	}
+	k, _, err := registry.CreateKey(root, path, registry.SET_VALUE)
 	if err != nil {
 		return false, err
 	}
 	defer k.Close()
-	current, _, _ := k.GetStringValue(stremioApp)
-	if strings.Contains(current, policyFlag) {
-		return false, nil
-	}
 	err = k.SetStringValue(stremioApp, strings.TrimSpace(current+" "+policyFlag))
 	return err == nil, err
 }
 
+// RefreshSettingFor turns the setting on or off for the user with this SID; run as administrator, for a user who
+// may not change it.
+func RefreshSettingFor(sid string, on bool) error {
+	path := sid + `\` + policyKey
+	if on {
+		_, err := enableRefreshSetting(registry.USERS, path)
+		return err
+	}
+	return disableRefreshSetting(registry.USERS, path)
+}
+
 // RefreshSetting: the options set for Stremio's WebView ("": none).
-func RefreshSetting() string {
-	k, err := registry.OpenKey(registry.CURRENT_USER, policyKey, registry.QUERY_VALUE)
+func RefreshSetting() string { return refreshSetting(registry.CURRENT_USER, policyKey) }
+
+func refreshSetting(root registry.Key, path string) string {
+	k, err := registry.OpenKey(root, path, registry.QUERY_VALUE)
 	if err != nil {
 		return ""
 	}
@@ -104,19 +122,24 @@ func RefreshSetting() string {
 	return v
 }
 
-func DisableRefreshSetting() {
-	k, err := registry.OpenKey(registry.CURRENT_USER, policyKey, registry.QUERY_VALUE|registry.SET_VALUE)
+// DisableRefreshSetting removes the setting (nil: done, or it was not there).
+func DisableRefreshSetting() error { return disableRefreshSetting(registry.CURRENT_USER, policyKey) }
+
+func disableRefreshSetting(root registry.Key, path string) error {
+	current := refreshSetting(root, path)
+	if !strings.Contains(current, policyFlag) {
+		return nil
+	}
+	k, err := registry.OpenKey(root, path, registry.SET_VALUE)
 	if err != nil {
-		return
+		return err
 	}
 	defer k.Close()
-	current, _, _ := k.GetStringValue(stremioApp)
 	rest := strings.Join(strings.Fields(strings.Replace(current, policyFlag, "", 1)), " ")
 	if rest == "" {
-		_ = k.DeleteValue(stremioApp)
-	} else {
-		_ = k.SetStringValue(stremioApp, rest)
+		return k.DeleteValue(stremioApp)
 	}
+	return k.SetStringValue(stremioApp, rest)
 }
 
 // processPath: the program file a process runs ("": could not tell).

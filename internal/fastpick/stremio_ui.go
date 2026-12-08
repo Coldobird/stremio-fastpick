@@ -3,7 +3,9 @@ package fastpick
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io/fs"
 	"net/http"
 	"regexp"
 	"runtime"
@@ -43,8 +45,9 @@ func (u *StremioUI) Reachable() bool {
 	return u.ok
 }
 
-// OffReason: why the list cannot be refreshed although the Stremio app is open, or "". A Stremio update can drop the
-// setting that opens its debug port: it is put back here, and works from Stremio's next start.
+// OffReason: what to do so the list can be refreshed, when it cannot although the Stremio app is open, or "". A
+// Stremio update can drop the setting that opens its debug port: it is put back here, and works from Stremio's next
+// start. Where only an administrator may change it, setup asks Windows for that.
 // (Other options set for Stremio in that setting are kept.)
 func (u *StremioUI) OffReason() string {
 	if runtime.GOOS != "windows" || u.Reachable() {
@@ -57,7 +60,10 @@ func (u *StremioUI) OffReason() string {
 	_, err := EnableRefreshSetting()
 	// (what is needed to tell why: whether the setting is there, why it could not be written, which Stremio runs)
 	u.logOnce(Entry{"type": "refresh-off", "setting": RefreshSetting(), "settingErr": errString(err), "stremio": processPath(pids[0])})
-	return "restart Stremio"
+	if errors.Is(err, fs.ErrPermission) {
+		return "Run FastPick's setup again and click Yes when Windows asks"
+	}
+	return "Restart Stremio to turn it back on"
 }
 
 // Refresh reloads the list only if that title's details page is what Stremio is showing. Returns what happened.

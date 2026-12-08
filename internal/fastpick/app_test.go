@@ -471,9 +471,10 @@ func TestWhenTheOpenStremioAppCanNoLongerBeRefreshedTheListSaysSoFirst(t *testin
 	h := NewHarness(t, HarnessOptions{})
 	h.Title("tt24:1:1", []File{{Name: "Show 1080p x265-A", SizeGB: 0.7, Cap: 2 * MB}})
 	h.Start()
-	h.App.SetOffReason("restart Stremio")
+	h.App.SetOffReason("Restart Stremio to turn it back on")
 	list := h.Open("tt24:1:1")
 	h.Expect.Match(`no auto-update`, list.Rows[0].Name())
+	h.Expect.Match(`Restart Stremio`, list.Rows[0].Title())
 	h.Expect.Match(`x265-A`, list.Pick().Title())
 }
 

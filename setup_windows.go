@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"net/http"
 	"net/url"
 	"os"
@@ -16,6 +17,7 @@ import (
 	"syscall"
 	"time"
 	"unicode/utf16"
+	"unsafe"
 
 	"github.com/Coldobird/stremio-fastpick/internal/fastpick"
 	"golang.org/x/sys/windows"
@@ -190,7 +192,11 @@ func setup(dir string) error {
 	if err != nil {
 		return fmt.Errorf("FastPick could not be set to start with Windows: %w", err)
 	}
-	settingAdded, _ := fastpick.EnableRefreshSetting() // (if it failed, FastPick logs why when Stremio runs)
+	settingAdded, err := fastpick.EnableRefreshSetting()
+	if errors.Is(err, fs.ErrPermission) {
+		// This PC lets only administrators change it: Windows asks once (no: the list just won't update itself)
+		settingAdded = refreshSettingAsAdmin(true) == nil
+	}
 
 	if err := startDetached(exe, "--serve"); err != nil {
 		return fmt.Errorf("FastPick did not start: %w", err)
@@ -227,7 +233,79 @@ func uninstall() {
 		k.Close()
 	}
 	_ = os.Remove(oldStartupFile)
-	fastpick.DisableRefreshSetting()
+	if errors.Is(fastpick.DisableRefreshSetting(), fs.ErrPermission) {
+		_ = refreshSettingAsAdmin(false) // (it was added as administrator too)
+	}
+}
+
+var (
+	shellExecuteEx = windows.NewLazySystemDLL("shell32.dll").NewProc("ShellExecuteExW")
+	sidPattern     = regexp.MustCompile(`^S-1-[0-9-]+$`)
+)
+
+// shellExecuteInfo is Windows' SHELLEXECUTEINFOW.
+type shellExecuteInfo struct {
+	size        uint32
+	mask        uint32
+	hwnd        uintptr
+	verb        *uint16
+	file        *uint16
+	parameters  *uint16
+	directory   *uint16
+	show        int32
+	instApp     uintptr
+	idList      uintptr
+	class       *uint16
+	keyClass    uintptr
+	hotKey      uint32
+	iconMonitor uintptr
+	process     windows.Handle
+}
+
+// refreshSettingAsAdmin turns the Stremio setting on or off for this user through "FastPick --refresh-setting",
+// run as administrator (Windows asks), and waits for it. An error if the user says no or it fails.
+func refreshSettingAsAdmin(on bool) error {
+	user, err := windows.GetCurrentProcessToken().GetTokenUser()
+	if err != nil {
+		return err
+	}
+	state := "off"
+	if on {
+		state = "on"
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	verb, _ := windows.UTF16PtrFromString("runas")
+	file, _ := windows.UTF16PtrFromString(exe)
+	params, _ := windows.UTF16PtrFromString("--refresh-setting " + state + " " + user.User.Sid.String())
+	const seeMaskNoCloseProcess = 0x40
+	info := shellExecuteInfo{mask: seeMaskNoCloseProcess, verb: verb, file: file, parameters: params, show: windows.SW_HIDE}
+	info.size = uint32(unsafe.Sizeof(info))
+	if r, _, err := shellExecuteEx.Call(uintptr(unsafe.Pointer(&info))); r == 0 {
+		return err // (ERROR_CANCELLED: the user said no)
+	}
+	defer windows.CloseHandle(info.process)
+	if _, err := windows.WaitForSingleObject(info.process, windows.INFINITE); err != nil {
+		return err
+	}
+	var code uint32
+	if err := windows.GetExitCodeProcess(info.process, &code); err != nil {
+		return err
+	}
+	if code != 0 {
+		return fmt.Errorf("FastPick --refresh-setting exited with %d", code)
+	}
+	return nil
+}
+
+// setRefreshSetting: "FastPick --refresh-setting on|off SID", started by refreshSettingAsAdmin.
+func setRefreshSetting(state, sid string) error {
+	if (state != "on" && state != "off") || !sidPattern.MatchString(sid) {
+		return errors.New("usage: FastPick --refresh-setting on|off SID")
+	}
+	return fastpick.RefreshSettingFor(sid, state == "on")
 }
 
 // openSettings: opening FastPick from the Start menu shows its settings page (starting it first if needed).

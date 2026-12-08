@@ -18,6 +18,8 @@ func uninstall() {}
 
 func openSettings() error { return errWindowsOnly }
 
+func setRefreshSetting(string, string) error { return errWindowsOnly }
+
 func report(err error) {
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)

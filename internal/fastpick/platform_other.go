@@ -26,4 +26,4 @@ func RefreshSetting() string { return "" }
 
 func processPath(int) string { return "" }
 
-func DisableRefreshSetting() {}
+func DisableRefreshSetting() error { return nil }
