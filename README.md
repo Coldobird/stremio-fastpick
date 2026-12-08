@@ -6,19 +6,20 @@
 
 **Stremio sources tested on your internet. The best one for your connection goes first.**
 
-[Download](https://github.com/Coldobird/stremio-fastpick/archive/refs/heads/main.zip)
+[Download FastPick.exe](https://github.com/Coldobird/stremio-fastpick/releases/latest/download/FastPick.exe)
 
 </div>
 
 ## Get started
 
-1. [Download the ZIP](https://github.com/Coldobird/stremio-fastpick/archive/refs/heads/main.zip), right-click it, choose **Extract All** and pick a folder you'll keep.
-2. In that folder, right-click `install.ps1` and choose **Run with PowerShell**.
-3. Click **Install** when Stremio asks, then close and reopen Stremio once.
+1. [Download FastPick.exe](https://github.com/Coldobird/stremio-fastpick/releases/latest/download/FastPick.exe) and open it.
+2. Click **Install** when Stremio asks.
 
-**Windows 10/11 · Stremio 5 desktop app · [Node.js](https://nodejs.org) 20.10 or newer**
+**Windows 10/11 · Stremio 5 desktop app**
 
-FastPick starts with Windows from then on. If you move the folder, run `install.ps1` again.
+FastPick starts with Windows from then on. To update it, download and open the new FastPick.exe.
+
+FastPick isn't code-signed yet, so your browser or Windows may warn that it's unknown. Choose **Keep**, or **More info → Run anyway**.
 
 ## What it does
 
@@ -53,7 +54,7 @@ The ⭐ is FastPick's current first choice. While testing is still going on it m
 <details>
 <summary><strong>Options</strong></summary>
 
-Put optional settings in a file named `config.json` in the FastPick folder, then run `install.ps1` again:
+Put optional settings in a file named `config.json` in `%LOCALAPPDATA%FastPick`, then open FastPick.exe again:
 
 ```json
 { "maxHeight": 2160, "autoRefresh": false }
@@ -74,7 +75,7 @@ In Notepad, choose **Save as type → All files**, or Windows names the file `co
 
 FastPick runs on your PC. The tests use some of your internet data and, like any torrent, connect you to the people sharing the files. Apart from that it only talks to Torrentio and Cinemeta, like Stremio does.
 
-To update the list, FastPick uses a debug port of the Stremio window that the installer turns on. Only programs on your PC can reach it (127.0.0.1:9223), and they could also use it to control the Stremio window. If the list says **no auto-update**, close and reopen Stremio. Turn it off with `"autoRefresh": false`.
+To update the list, FastPick uses a debug port of the Stremio window that FastPick turns on. Only programs on your PC can reach it (127.0.0.1:9223), and they could also use it to control the Stremio window. If the list says **no auto-update**, close and reopen Stremio. Turn it off with `"autoRefresh": false`.
 
 </details>
 
@@ -83,16 +84,16 @@ To update the list, FastPick uses a debug port of the Stremio window that the in
 
 - **"Stremio's streaming server is not running"**: restart Stremio, or check **Settings → Streaming**.
 - **"No data from any source"**: check your internet, then try another title.
-- **The list doesn't update by itself**: close and reopen Stremio. Still not? Run `install.ps1` again.
-- **FastPick isn't in Stremio**: open http://127.0.0.1:7777/manifest.json. If it loads, paste that address into the search box on Stremio's **Add-ons** page and click **Install**. If not, run `install.ps1` again.
+- **The list doesn't update by itself**: close and reopen Stremio. Still not? Open FastPick.exe again.
+- **FastPick isn't in Stremio**: open http://127.0.0.1:7777/manifest.json. If it loads, paste that address into the search box on Stremio's **Add-ons** page and click **Install**. If not, open FastPick.exe again.
 - **What happened?** http://127.0.0.1:7777/log shows FastPick's log.
 
 </details>
 
 <details>
-<summary><strong>macOS and Linux</strong></summary>
+<summary><strong>Run from source (macOS, Linux)</strong></summary>
 
-Run `npm start` in the folder, then paste `http://127.0.0.1:7777/manifest.json` into the search box on Stremio's **Add-ons** page. The list doesn't update by itself there. FastPick needs `lsof` to notice playback. Not tested yet.
+Needs [Node.js](https://nodejs.org) 20.10 or newer. [Download the ZIP](https://github.com/Coldobird/stremio-fastpick/archive/refs/heads/main.zip), run `npm start` in the folder, then paste `http://127.0.0.1:7777/manifest.json` into the search box on Stremio's **Add-ons** page. On Windows, `install.ps1` starts it with Windows instead. On macOS and Linux the list doesn't update by itself, and FastPick needs `lsof` to notice playback. Not tested there yet.
 
 </details>
 
@@ -106,6 +107,6 @@ FastPick is free. If it saves you some buffering and you'd like to chip in:
 
 ## Uninstall
 
-Run `uninstall.ps1` the same way as the installer, remove FastPick in Stremio (**Add-ons → FastPick → Uninstall**) and delete the folder.
+In Windows **Settings → Apps**, uninstall **FastPick (Stremio add-on)**. Then remove it in Stremio: **Add-ons → FastPick → Uninstall**.
 
-<sub>Not in Stremio's add-on catalog: it has to run on your PC to test your connection. Developers: `npm test`, and [how it works](docs/how-it-works.md). MIT license. Not affiliated with Stremio or Torrentio.</sub>
+<sub>Not in Stremio's add-on catalog: it has to run on your PC to test your connection. Developers: `npm test`, `npm run build:exe`, and [how it works](docs/how-it-works.md). MIT license. Not affiliated with Stremio or Torrentio.</sub>

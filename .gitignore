@@ -6,3 +6,4 @@ show-history.json
 stremio-runtime.log
 node_modules/
 config.json
+dist/

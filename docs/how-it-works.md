@@ -4,7 +4,8 @@ FastPick is a local Stremio add-on that takes Torrentio's results, measures each
 own streaming server, and lists first the best quality that will play without buffering.
 
 - Install URL: `http://127.0.0.1:7777/manifest.json`
-- Started hidden at login by `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\FastPick (Stremio addon).vbs`
+- Installed by FastPick.exe to `%LOCALAPPDATA%\FastPick` (its files, log and settings) and started hidden at login by
+  `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\FastPick (Stremio addon).vbs`
 - Log (requests, sessions, playback self-checks, watchdog): `fastpick-log.jsonl`, also at `/log`
 - Tests: `npm test` (runs against HTTP fakes of Stremio's server and Torrentio; no internet needed)
 
@@ -25,7 +26,8 @@ When it can, FastPick answers as soon as the sources are known (~1 s: "🔄 Stil
 in quality order) and refreshes the list when the test finishes, or when a confirmed ✅ pick replaces the ⭐. Only
 if that title's page is open and nothing is playing. If the app cannot be reached, it waits for the result
 (`firstAnswerMs`) instead. This uses a debug port on Stremio's WebView (127.0.0.1:9223, set for
-Stremio only by `tools/enable-refresh.ps1`); FastPick runs with `node --experimental-websocket`. A refresh the app
+Stremio only by `enableRefreshSetting` in `lib/stremio-ui.mjs`); it needs node's WebSocket (built into FastPick.exe and
+node 22+, `--experimental-websocket` on node 20). A refresh the app
 does not answer is retried up to 3 times. If Stremio is open but the port is closed (a Stremio update can drop the
 setting), FastPick puts the setting back and lists "ℹ️ Info · ⚠️ no auto-update · Restart Stremio" first. Info rows
 are labelled "ℹ️ Info" so they do not look like sources.
@@ -58,7 +60,10 @@ is opened. If Stremio's streaming server dies while the app is open, the watchdo
 
 | File | Role |
 |---|---|
-| `server.mjs` | Entry point: config, log, monitors, HTTP server |
+| `server.mjs` | Entry point from source (`npm start`) |
+| `exe.mjs` | Entry point of FastPick.exe: install, `--serve`, `--uninstall` |
+| `lib/main.mjs` | Starts FastPick: config, log, monitors, HTTP server |
+| `lib/windows-install.mjs` | What FastPick.exe does: install folder, startup entry, Apps entry, Stremio prompt |
 | `lib/app.mjs` | HTTP routes, one test per title |
 | `lib/session.mjs` | The speed test (`SpeedTest`) |
 | `lib/speed.mjs` | Speed estimate, measurement run, per-torrent cache |
@@ -71,5 +76,6 @@ is opened. If Stremio's streaming server dies while the app is open, the watchdo
 | `lib/audio.mjs`, `lib/languages.mjs` | Audio-language hints, probes and ranking |
 | `lib/stremio-ui.mjs` | Refreshes the list / reloads add-ons in the Stremio app |
 | `config.json` | Options (defaults in `lib/config.mjs`) |
-| `install.ps1`, `uninstall.ps1` | Windows install (startup entry, refresh setting) and its undo |
+| `tools/build-exe.mjs` | Builds `dist/FastPick.exe` (Node 25.5+); pushing a `v*` tag builds and releases it on GitHub |
+| `install.ps1`, `uninstall.ps1` | Windows install from source (startup entry, refresh setting) and its undo |
 | `tools/enable-refresh.ps1` | Turns on Stremio's local debug port (run by `install.ps1`) |

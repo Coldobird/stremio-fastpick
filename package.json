@@ -1,15 +1,22 @@
 {
   "name": "stremio-fastpick",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Stremio add-on that speed-tests Torrentio's sources on your own connection and lists first the best quality that won't buffer.",
   "license": "MIT",
   "type": "module",
   "main": "server.mjs",
   "scripts": {
-    "start": "node server.mjs",
+    "start": "node --no-warnings server.mjs",
     "lite": "node lite/server.mjs",
-    "test": "node --test test/"
+    "test": "node --no-warnings --test test/",
+    "build:exe": "node tools/build-exe.mjs"
   },
-  "engines": { "node": ">=20.10" }
+  "engines": {
+    "node": ">=20.10"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "rcedit": "^5.0.2"
+  }
 }
