@@ -123,7 +123,7 @@ func NewApp(o AppOptions) *App {
 func (a *App) Manifest(host string) map[string]any {
 	return map[string]any{
 		"id": "local.fastpick", "version": a.Version, "name": "FastPick",
-		"description": "Torrentio results tested for real download speed; best quality that will not buffer first.",
+		"description": "Torrent sources tested for real download speed on your internet; the best quality that will not buffer goes first.",
 		"resources":   []string{"stream"}, "types": []string{"movie", "series"}, "idPrefixes": []string{"tt"}, "catalogs": []any{},
 		"behaviorHints": map[string]bool{"configurable": true, "configurationRequired": false},
 		"logo":          "http://" + host + "/logo.png",

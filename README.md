@@ -25,15 +25,19 @@ FastPick isn't code-signed yet, so your browser or Windows may warn that it's un
 
 ## What it does
 
-When you open a movie or episode, FastPick downloads a small part of each Torrentio source through Stremio and measures its real speed. The best quality that downloads at least twice as fast as it plays goes first, marked ⭐ ✅.
+When you open a movie or episode, FastPick has Stremio download a small part of the sources and measures their real speed. The best quality that downloads at least twice as fast as it plays goes first, marked ⭐ ✅.
+
+<p align="center"><img src="docs/screenshots/stremio-list.png" width="320" alt="FastPick's list in Stremio: a 1080p source marked Plays smoothly at 2.1x the speed it needs goes first, slower ones below"></p>
 
 - The list updates by itself while testing goes on.
 - Testing stops when you press play.
 - Dead sources and samples are marked and moved down.
-- It can check the audio language of the files.
-- It uses Torrentio, or any torrent add-ons you paste in.
+- It can check which files have the audio language you want, and put those first or show only those.
+- Sources come from Torrentio unless you choose up to 5 other torrent add-ons, such as MediaFusion or Torrentio with your own settings.
 
-Both are set in Stremio: **Add-ons → FastPick → Configure**.
+You choose the audio language and the add-ons on FastPick's settings page. Open it from the Start menu, or in Stremio go to **Add-ons → FastPick → Configure**.
+
+<p align="center"><img src="docs/screenshots/settings.png" width="360" alt="FastPick settings: audio language, what to do with sources that have it, and the torrent add-ons to use"></p>
 
 <details>
 <summary><strong>Reading the list</strong></summary>
@@ -66,7 +70,6 @@ Put optional settings in a file named `config.json` in `%LOCALAPPDATA%\Programs\
 |---|---|---|
 | `maxHeight` | `1080` | Highest resolution to include. `2160` includes 4K. |
 | `autoRefresh` | `true` | Update the list in Stremio by itself. With `false`, the list waits up to 15 s for results. |
-| `torrentioConfig` | `""` | Your Torrentio settings: the part of your Torrentio link between `torrentio.strem.fun/` and `/manifest.json`. |
 
 In Notepad, choose **Save as type → All files**, or Windows names the file `config.json.txt`.
 
@@ -75,7 +78,7 @@ In Notepad, choose **Save as type → All files**, or Windows names the file `co
 <details>
 <summary><strong>Privacy and the auto-update</strong></summary>
 
-FastPick runs on your PC. The tests use some of your internet data and, like any torrent, connect you to the people sharing the files. Apart from that it only talks to Torrentio and Cinemeta, like Stremio does.
+FastPick runs on your PC. The tests use some of your internet data and, like any torrent, connect you to the people sharing the files. Apart from that it only talks to your torrent add-ons, to Cinemeta (for the length of the video) and to public torrent trackers (for seeder counts).
 
 To update the list, FastPick uses a debug port of the Stremio window that FastPick turns on. Only programs on your PC can reach it (127.0.0.1:9223), and they could also use it to control the Stremio window. If the list says **no auto-update**, close and reopen Stremio. Turn it off with `"autoRefresh": false`.
 

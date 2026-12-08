@@ -1,6 +1,6 @@
 # How FastPick works (for developers)
 
-FastPick is a local Stremio add-on that takes Torrentio's results, measures each torrent's real download speed through Stremio's
+FastPick is a local Stremio add-on that takes the results of your torrent add-ons (Torrentio by default), measures each torrent's real download speed through Stremio's
 own streaming server, and lists first the best quality that will play without buffering.
 
 - Install URL: `http://127.0.0.1:7777/manifest.json`
@@ -33,7 +33,7 @@ are labelled "ℹ️ Info" so they do not look like sources.
 
 **Settings** (Stremio → Add-ons → FastPick → Configure, i.e. `http://127.0.0.1:7777/configure`, saved in
 `settings.json`): an audio language, and whether sources with it are only marked, put first, or the only ones
-listed. Torrentio's title gives a hint (flags, "Dublado"); files tested alone, and the pick, are checked for real
+listed. A source's title gives a hint (flags, "Dublado"); files tested alone, and the pick, are checked for real
 through Stremio's ffprobe (`/hlsv2/probe`). Rows show 🗣️PT (has it), 🗣️PT? (title says so), 🔇PT (checked, no). Checked per file (a season pack's episodes can
 differ). "Dual Audio" and "MULTI" titles count as likely English; a "Legendado" title without a dub counts as the
 original (English) audio, not Portuguese.
