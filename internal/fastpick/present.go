@@ -111,7 +111,8 @@ func audioLabel(a *AudioCheck, c *Candidate) string {
 // PresentStreams is the list Stremio shows for a test (the caller holds the lock).
 func PresentStreams(t *SpeedTest) []Stream {
 	if t.Err != "" {
-		return []Stream{}
+		return []Stream{{"name": "ℹ️ Info\n❌ no sources", "title": "FastPick couldn't reach your torrent add-ons\nTap to try again",
+			"externalUrl": reopenURL(t), "behaviorHints": infoHints}}
 	}
 	if len(t.cands) == 0 {
 		if t.tio == nil {

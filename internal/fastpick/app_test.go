@@ -596,3 +596,13 @@ func TestUsesOnlyTheTorrentAddonsInstalledInStremio(t *testing.T) {
 		h.Expect.True(!r.Has("url"), "a web link from an installed add-on is not FastPick's to list")
 	}
 }
+
+func TestWhenNoAddonAnswersTheListSaysSoInsteadOfStayingEmpty(t *testing.T) {
+	h := NewHarness(t, HarnessOptions{})
+	h.Start()
+	h.Addons.Stop()
+	list := h.Open("tt33", "movie")
+	h.Expect.Equal(1, len(list.Rows))
+	h.Expect.Match(`❌ no sources`, list.Rows[0].Name())
+	h.Expect.Match(`couldn't reach your torrent add-ons`, list.Rows[0].Title())
+}

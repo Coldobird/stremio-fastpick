@@ -3,8 +3,10 @@ package fastpick
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -31,10 +33,47 @@ var client = &http.Client{Transport: namedTransport{}}
 
 type namedTransport struct{}
 
+var transport = func() *http.Transport {
+	t := http.DefaultTransport.(*http.Transport).Clone()
+	t.DialContext = dialWithPublicDNS
+	return t
+}()
+
 func (namedTransport) RoundTrip(r *http.Request) (*http.Response, error) {
 	r = r.Clone(r.Context())
 	r.Header.Set("User-Agent", "FastPick")
-	return http.DefaultTransport.RoundTrip(r)
+	return transport.RoundTrip(r)
+}
+
+// publicDNS: some home networks' DNS cannot find an add-on's address (seen in Brazil for torrentio.strem.fun) while
+// the Stremio app still reaches it through its browser's own secure DNS. FastPick then asks public DNS servers.
+var publicDNS = &net.Resolver{PreferGo: true, Dial: func(ctx context.Context, network, _ string) (net.Conn, error) {
+	var d net.Dialer
+	c, err := d.DialContext(ctx, network, "1.1.1.1:53")
+	if err != nil {
+		c, err = d.DialContext(ctx, network, "8.8.8.8:53")
+	}
+	return c, err
+}}
+
+func dialWithPublicDNS(ctx context.Context, network, addr string) (net.Conn, error) {
+	var d net.Dialer
+	conn, err := d.DialContext(ctx, network, addr)
+	var dnsErr *net.DNSError
+	if !errors.As(err, &dnsErr) {
+		return conn, err
+	}
+	host, port, _ := net.SplitHostPort(addr)
+	ips, lookupErr := publicDNS.LookupHost(ctx, host)
+	if lookupErr != nil {
+		return nil, err
+	}
+	for _, ip := range ips {
+		if conn, dialErr := d.DialContext(ctx, network, net.JoinHostPort(ip, port)); dialErr == nil {
+			return conn, nil
+		}
+	}
+	return nil, err
 }
 
 func getJSON(ctx context.Context, u string, timeout time.Duration, out any) error {
