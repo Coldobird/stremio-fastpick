@@ -35,6 +35,7 @@ VersionInfoProductName=FastPick
 VersionInfoDescription=FastPick setup
 
 [Messages]
+ReadyLabel2b=Setup will:%n%n- install FastPick and start it with Windows%n- turn on a local debug port in Stremio (127.0.0.1:9223), so FastPick can update its list and see your add-ons%n- restart Stremio if needed, so that setting takes effect%n%nUninstalling FastPick undoes all of this. Click Install to continue.
 FinishedLabel=FastPick is running and starts with Windows.%n%nIf Stremio asks, click Install.
 UninstalledAll=FastPick was removed from this PC.%n%nIn Stremio, remove it too: Add-ons > FastPick > Uninstall.
 
