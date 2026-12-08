@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { LiteApp } from '../lite/app.mjs';
 import { encodeSettings } from '../lite/settings.mjs';
-import { DEFAULTS } from '../lib/config.mjs';
+import { DEFAULTS } from '../lite/config.mjs';
 import { FakeAddons } from './fakes.mjs';
 
 const hashOf = (n) => n.toString(16).padStart(40, '0');

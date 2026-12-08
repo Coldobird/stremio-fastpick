@@ -6,18 +6,20 @@
 
 **Stremio sources tested on your internet. The best one for your connection goes first.**
 
-[Download FastPick.exe](https://github.com/Coldobird/stremio-fastpick/releases/latest/download/FastPick.exe)
+[Download FastPick-Setup.exe](https://github.com/Coldobird/stremio-fastpick/releases/latest/download/FastPick-Setup.exe)
 
 </div>
 
 ## Get started
 
-1. [Download FastPick.exe](https://github.com/Coldobird/stremio-fastpick/releases/latest/download/FastPick.exe) and open it.
+1. [Download FastPick-Setup.exe](https://github.com/Coldobird/stremio-fastpick/releases/latest/download/FastPick-Setup.exe) and open it.
 2. Click **Install** when Stremio asks.
+
+Setup takes a few seconds and needs no admin rights. FastPick has no window: open it from the Start menu to change its settings.
 
 **Windows 10/11 · Stremio 5 desktop app**
 
-FastPick starts with Windows from then on. To update it, download and open the new FastPick.exe.
+FastPick starts with Windows from then on. To update it, run the newest FastPick-Setup.exe.
 
 FastPick isn't code-signed yet, so your browser or Windows may warn that it's unknown. Choose **Keep**, or **More info → Run anyway**.
 
@@ -54,7 +56,7 @@ The ⭐ is FastPick's current first choice. While testing is still going on it m
 <details>
 <summary><strong>Options</strong></summary>
 
-Put optional settings in a file named `config.json` in `%LOCALAPPDATA%\Programs\FastPick`, then open FastPick.exe again:
+Put optional settings in a file named `config.json` in `%LOCALAPPDATA%\Programs\FastPick`, then run FastPick-Setup.exe again (or restart your PC):
 
 ```json
 { "maxHeight": 2160, "autoRefresh": false }
@@ -84,8 +86,8 @@ To update the list, FastPick uses a debug port of the Stremio window that FastPi
 
 - **"Stremio's streaming server is not running"**: restart Stremio, or check **Settings → Streaming**.
 - **"No data from any source"**: check your internet, then try another title.
-- **The list doesn't update by itself**: close and reopen Stremio. Still not? Open FastPick.exe again.
-- **FastPick isn't in Stremio**: open http://127.0.0.1:7777/manifest.json. If it loads, paste that address into the search box on Stremio's **Add-ons** page and click **Install**. If not, open FastPick.exe again.
+- **The list doesn't update by itself**: close and reopen Stremio. Still not? Run FastPick-Setup.exe again.
+- **FastPick isn't in Stremio**: open http://127.0.0.1:7777/manifest.json. If it loads, paste that address into the search box on Stremio's **Add-ons** page and click **Install**. If not, run FastPick-Setup.exe again.
 - **What happened?** http://127.0.0.1:7777/log shows FastPick's log.
 
 </details>
@@ -93,7 +95,7 @@ To update the list, FastPick uses a debug port of the Stremio window that FastPi
 <details>
 <summary><strong>Run from source (macOS, Linux)</strong></summary>
 
-Needs [Node.js](https://nodejs.org) 20.10 or newer. [Download the ZIP](https://github.com/Coldobird/stremio-fastpick/archive/refs/heads/main.zip), run `npm start` in the folder, then paste `http://127.0.0.1:7777/manifest.json` into the search box on Stremio's **Add-ons** page. On Windows, `install.ps1` starts it with Windows instead. On macOS and Linux the list doesn't update by itself, and FastPick needs `lsof` to notice playback. Not tested there yet.
+Needs [Go](https://go.dev/dl/) 1.27 or newer. [Download the ZIP](https://github.com/Coldobird/stremio-fastpick/archive/refs/heads/main.zip), run `go build -o fastpick .` and then `./fastpick --serve` in the folder, and paste `http://127.0.0.1:7777/manifest.json` into the search box on Stremio's **Add-ons** page. Settings and the log are kept next to the program. On macOS and Linux the list doesn't update by itself, and FastPick needs `lsof` to notice playback. Not tested there yet.
 
 </details>
 
@@ -109,4 +111,4 @@ FastPick is free. If it saves you some buffering and you'd like to chip in:
 
 In Windows **Settings → Apps**, uninstall **FastPick (Stremio add-on)**. Then remove it in Stremio: **Add-ons → FastPick → Uninstall**.
 
-<sub>Not in Stremio's add-on catalog: it has to run on your PC to test your connection. Developers: `npm test`, `npm run build:exe`, and [how it works](docs/how-it-works.md). MIT license. Not affiliated with Stremio or Torrentio.</sub>
+<sub>Not in Stremio's add-on catalog: it has to run on your PC to test your connection. Developers: `go test ./...`, `tools/build.ps1` (needs [Inno Setup](https://jrsoftware.org/isdl.php)), and [how it works](docs/how-it-works.md). MIT license. Not affiliated with Stremio or Torrentio.</sub>

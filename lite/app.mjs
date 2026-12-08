@@ -3,9 +3,9 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { parseCandidate, qualityScore, looksLikeWrongFile } from '../lib/quality.mjs';
-import { Sources } from '../lib/sources.mjs';
-import { LANGUAGES, titleLanguages } from '../lib/languages.mjs';
+import { parseCandidate, qualityScore, looksLikeWrongFile } from './quality.mjs';
+import { Sources } from './sources.mjs';
+import { LANGUAGES, titleLanguages } from './languages.mjs';
 import { estimate, KIND_ORDER } from './estimate.mjs';
 import { validSettings, decodeSettings } from './settings.mjs';
 import { liteConfigurePage } from './configure-page.mjs';
@@ -25,7 +25,7 @@ const CACHE_MAX = 500;
 const mb = (b) => (b / 1048576).toFixed(b >= 10485760 ? 0 : 1);
 
 export class LiteApp {
-  // cfg: lib/config.mjs settings (Cinemeta, trackers, quality); log(o) for errors; allowHttpSources: also accept
+  // cfg: config.mjs settings (Cinemeta, trackers, quality); log(o) for errors; allowHttpSources: also accept
   // http add-on links (local runs and tests; the hosted add-on only reads https ones).
   constructor({ cfg, log, allowHttpSources = false }) {
     Object.assign(this, { cfg, log, allowHttpSources, cache: new Map() });

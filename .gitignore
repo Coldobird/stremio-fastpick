@@ -7,3 +7,6 @@ stremio-runtime.log
 node_modules/
 config.json
 dist/
+
+# Built by tools/build.ps1
+rsrc_windows_*.syso

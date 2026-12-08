@@ -24,14 +24,3 @@ export function titleLanguages(title) {
   if (!ANY_FLAG.test(title) && !found.size) found.add('en');
   return found;
 }
-
-// Languages of a file's audio tracks as probed, e.g. [{ language: 'por', title: 'Dublado' }] -> Set {'pt'}.
-// A track without a language tag counts only if its title names the language.
-export function trackLanguages(tracks) {
-  const found = new Set();
-  for (const t of tracks) {
-    const tag = (t.language || '').toLowerCase();
-    for (const [k, l] of Object.entries(LANGUAGES)) if (l.tags.includes(tag) || (t.title && l.words.test(t.title))) found.add(k);
-  }
-  return found;
-}

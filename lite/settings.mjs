@@ -1,8 +1,9 @@
 // FastPick Lite's settings live in the add-on's address (/<settings>/manifest.json), like other hosted add-ons, so
 // the server keeps nothing about you. Unknown values fall back to the defaults.
-import { LANGUAGES } from '../lib/languages.mjs';
-import { addonBase } from '../lib/sources.mjs';
-import { MAX_SOURCES } from '../lib/settings.mjs';
+import { LANGUAGES } from './languages.mjs';
+import { addonBase } from './sources.mjs';
+
+const MAX_SOURCES = 5; // torrent add-ons read at once
 
 export const DEFAULT_SOURCE = 'https://torrentio.strem.fun';
 const DEFAULTS = { speed: 0, lang: '', maxHeight: 1080, sources: [DEFAULT_SOURCE] };

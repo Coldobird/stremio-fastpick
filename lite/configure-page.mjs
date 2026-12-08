@@ -1,5 +1,5 @@
 // FastPick Lite's Configure page: the choices are put in the add-on's address, then Stremio installs that address.
-import { LANGUAGES } from '../lib/languages.mjs';
+import { LANGUAGES } from './languages.mjs';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
 const option = (value, label, current) => `<option value="${esc(value)}"${String(value) === String(current) ? ' selected' : ''}>${esc(label)}</option>`;
