@@ -596,3 +596,17 @@ test('no ⭐ when the top source is dead', withScenario(async (s) => {
   const list = await s.open('tt30:1:1');
   assert.ok(list.files.every((r) => !r.name.includes('⭐')));
 }));
+
+test('reads every torrent add-on chosen on the Configure page, in either common format, without duplicates', withScenario(async (s) => {
+  const other = await new FakeAddons().start();
+  try {
+    const [shared] = s.title('tt31:1:1', [{ name: 'Show 720p x264-TIO', sizeGB: 0.4, cap: 1 * MB, res: '720p' }]);
+    s.stremio.addSwarm(hashOf(999), { cap: 3 * MB });
+    other.setStreams('tt31:1:1', [{ ...shared }, { name: 'Show 1080p x265-OTHER', sizeGB: 0.7, hash: hashOf(999), plain: true }]);
+    await s.start();
+    await s.configure({ audioLang: '', audioMode: 'prefer', sources: `${s.addons.url}/manifest.json\n${other.url}` });
+    const list = await s.open('tt31:1:1');
+    assert.deepEqual(list.files.map((r) => r.title.split('\n')[1]).sort(), ['Show 1080p x265-OTHER', 'Show 720p x264-TIO']);
+    assert.match(list.pick.title, /^✅[^\n]*\nShow 1080p x265-OTHER\n[^\n]*💾/);
+  } finally { await other.stop(); }
+}));

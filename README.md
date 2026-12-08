@@ -27,7 +27,10 @@ When you open a movie or episode, FastPick downloads a small part of each Torren
 - The list updates by itself while testing goes on.
 - Testing stops when you press play.
 - Dead sources and samples are marked and moved down.
-- It can check the audio language of the files (Configure in Stremio's add-on page).
+- It can check the audio language of the files.
+- It uses Torrentio, or any torrent add-ons you paste in.
+
+Both are set in Stremio: **Add-ons → FastPick → Configure**.
 
 <details>
 <summary><strong>Reading the list</strong></summary>

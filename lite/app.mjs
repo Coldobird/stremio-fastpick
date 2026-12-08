@@ -37,35 +37,14 @@ export class LiteApp {
     const key = `${addons.join(' ')}|${type}|${id}`;
     const hit = this.cache.get(key);
     if (hit && Date.now() - hit.at < CACHE_MS) return hit.value;
-    const [lists, runtime] = await Promise.all([
-      Promise.all(addons.map((a) => this.addonStreams(a, type, id))),
-      this.meta.runtimeSec(type, id),
-    ]);
-    const seen = new Set();
-    const streams = lists.flat().filter((s) => {
-      const k = `${s.infoHash?.toLowerCase()}/${s.fileIdx ?? 0}`;
-      if (!s.infoHash || seen.has(k)) return false;
-      seen.add(k);
-      return true;
-    });
+    const [all, runtime] = await Promise.all([new Sources(this.cfg, () => addons).streams(type, id), this.meta.runtimeSec(type, id)]);
+    const streams = all.filter((s) => s.infoHash);
     const live = await this.meta.liveSeeders([...new Set(streams.map((s) => s.infoHash.toLowerCase()))]).catch(() => ({}));
     const value = { streams, live, runtime: runtime || (type === 'movie' ? 110 * 60 : 45 * 60) };
     this.cache.delete(key);
-    this.cache.set(key, value);
+    this.cache.set(key, { at: Date.now(), value });
     if (this.cache.size > CACHE_MAX) this.cache.delete(this.cache.keys().next().value);
     return value;
-  }
-
-  // One add-on's list; an add-on that fails or is slow is left out.
-  async addonStreams(base, type, id) {
-    try {
-      const r = await fetch(`${base}/stream/${type}/${encodeURIComponent(id)}.json`, { signal: AbortSignal.timeout(10000) });
-      if (!r.ok) throw new Error(`answered ${r.status}`);
-      return (await r.json()).streams || [];
-    } catch (e) {
-      this.log({ type: 'error', source: base, id, err: String(e) });
-      return [];
-    }
   }
 
   async streams(type, id, settings) {
@@ -73,12 +52,11 @@ export class LiteApp {
     const userBps = (settings.speed * 1e6) / 8;
     const quality = { ...this.cfg, maxHeight: settings.maxHeight };
     const items = streams.map((s) => {
-      const c = parseCandidate({ ...s, title: s.title ?? s.description ?? '' });
-      c.size ??= s.behaviorHints?.videoSize || null;
+      const c = parseCandidate(s);
       c.live = live[c.hash];
       c.required = c.size ? c.size / runtime : (this.cfg.assumeMbps * 1e6) / 8;
       c.wrongFile = looksLikeWrongFile(c, runtime);
-      c.hasLang = !!settings.lang && titleLanguages(c.raw.title ?? c.raw.description ?? '').has(settings.lang);
+      c.hasLang = !!settings.lang && titleLanguages(c.text).has(settings.lang);
       c.q = qualityScore(c, quality) + (c.hasLang ? 1e4 : 0);
       return { c, e: estimate(c, userBps) };
     }).filter(({ c }) => !settings.maxHeight || c.res <= settings.maxHeight);
@@ -99,8 +77,8 @@ export class LiteApp {
       wrongfile: '⚠️ Probably not this video (a sample/extra, or the file is far too small)',
     }[e.kind];
     const numbers = [`needs ${mb(c.required)} MB/s${settings.speed ? ` · you have ${mb((settings.speed * 1e6) / 8)}` : ''}`];
-    if (c.sizeText || c.size) numbers.push(`💾 ${c.sizeText || `${(c.size / 1073741824).toFixed(1)} GB`}`);
-    numbers.push(`👤 ${e.seeders ?? 0}`);
+    if (c.sizeText) numbers.push(`💾 ${c.sizeText}`);
+    numbers.push(`👤 ${e.seeders ?? '?'}`);
     return {
       ...c.raw,
       name: `FastPick Lite${starred ? ' ⭐' : ''}\n${c.res ? `${c.res}p` : '?'}${dot}${lang}`,
@@ -135,9 +113,10 @@ export class LiteApp {
     }
   }
 
-  listen(port) {
+  // host: undefined listens on every network interface (a hosting service needs that); 127.0.0.1 keeps it to this PC.
+  listen(port, host) {
     this.server = http.createServer((req, res) => this.handle(req, res));
-    return new Promise((resolve) => this.server.listen(port, () => resolve(this.server.address().port)));
+    return new Promise((resolve) => this.server.listen(port, host, () => resolve(this.server.address().port)));
   }
 
   close() { return new Promise((resolve) => (this.server ? this.server.close(() => resolve()) : resolve())); }

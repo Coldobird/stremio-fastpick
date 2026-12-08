@@ -65,10 +65,13 @@ export class FakeStremio extends FakeHttp {
 export class FakeAddons extends FakeHttp {
   constructor() { super(); this.lists = new Map(); this.delays = new Map(); this.runtimeMin = 45; }
 
-  // delayMs: how long Torrentio takes to answer for this title.
+  // delayMs: how long Torrentio takes to answer for this title. A file with `plain` is listed the way many other
+  // torrent add-ons do it: text in "description", size in behaviorHints.videoSize, no seeder count.
   setStreams(id, files, delayMs = 0) {
     this.delays.set(id, delayMs);
-    this.lists.set(id, files.map((f) => ({
+    this.lists.set(id, files.map((f) => (f.plain ? {
+      name: `Other\n${f.res || '1080p'}`, description: f.name, infoHash: f.hash, fileIdx: 0, behaviorHints: { videoSize: f.sizeGB * 1073741824 },
+    } : {
       name: `Torrentio\n${f.res || '1080p'}`,
       title: `${f.name}\n${f.file ? `${f.file}\n` : ''}👤 ${f.seeders ?? 50} 💾 ${f.sizeGB} GB ⚙️ Fake${f.flags ? `\n${f.flags}` : ''}`,
       infoHash: f.hash, fileIdx: 0, ...(f.file ? { behaviorHints: { filename: f.file } } : {}),
