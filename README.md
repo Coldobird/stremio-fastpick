@@ -15,7 +15,7 @@
 1. [Download FastPick-Setup.exe](https://github.com/Coldobird/stremio-fastpick/releases/latest/download/FastPick-Setup.exe) and open it.
 2. Click **Install** when Stremio asks.
 
-Setup takes a few seconds and needs no admin rights. (On PCs where only an administrator may change Stremio's settings, Windows asks once; say no and FastPick can't update its list or see your add-ons.) FastPick has no window: open it from the Start menu to change its settings.
+Setup takes a few seconds and needs no admin rights. (On PCs where only an administrator may change Stremio's settings, Windows asks once; say no and the list won't update by itself; tap the info row to refresh it.) FastPick has no window: open it from the Start menu to change its settings.
 
 **Windows 10/11 · Stremio 5 desktop app**
 
@@ -80,7 +80,7 @@ In Notepad, choose **Save as type → All files**, or Windows names the file `co
 
 FastPick runs on your PC. The tests use some of your internet data and, like any torrent, connect you to the people sharing the files. Apart from that it only talks to your torrent add-ons, to Cinemeta (for the length of the video) and to public torrent trackers (for seeder counts).
 
-To update the list and see which add-ons you have installed, FastPick uses a debug port of the Stremio window that FastPick turns on. Only programs on your PC can reach it (127.0.0.1:9223), and they could also use it to control the Stremio window. If the list says **no auto-update**, close and reopen Stremio. Turn it off with `"autoRefresh": false`.
+To update the list in Stremio, FastPick uses a debug port of the Stremio window that FastPick turns on. Only programs on your PC can reach it (127.0.0.1:9223), and they could also use it to control the Stremio window. If the list says **no auto-update**, do what that row says. Turn it off with `"autoRefresh": false`.
 
 </details>
 

@@ -28,7 +28,10 @@ if that title's page is open and nothing is playing. If the app cannot be reache
 (`firstAnswerMs`) instead. This uses a debug port on Stremio's WebView (127.0.0.1:9223, set for
 Stremio only by `EnableRefreshSetting`). A refresh the app
 does not answer is retried up to 3 times. If Stremio is open but the port is closed (a Stremio update can drop the
-setting), FastPick puts the setting back and lists "ℹ️ Info · ⚠️ no auto-update · Restart Stremio" first. Info rows
+setting), FastPick puts the setting back and lists "ℹ️ Info · ⚠️ no auto-update · Restart Stremio" first. Where only an
+administrator may change the setting, setup asks Windows once (`--refresh-setting`); without it, that row says to tap it
+to reload the list. The installed add-ons are read from the app's own storage on disk (`stremio_storage.go`), so they
+do not need the port. Info rows
 are labelled "ℹ️ Info" so they do not look like sources.
 
 **Settings** (Stremio → Add-ons → FastPick → Configure, i.e. `http://127.0.0.1:7777/configure`, saved in
@@ -74,6 +77,6 @@ The Go code is in `internal/fastpick` (package `fastpick`); `main.go` is the pro
 | `monitors.go` | Playback detection, server watchdog, prediction self-check |
 | `settings.go`, `configure.go` | Settings, show history, the settings page |
 | `audio.go`, `languages.go` | Audio-language hints, probes and ranking |
-| `stremio_ui.go`, `platform_*.go` | Refreshes the list in the Stremio app; Windows-specific bits |
+| `stremio_ui.go`, `stremio_storage.go`, `platform_*.go` | Refreshes the list in the Stremio app; reads its installed add-ons; Windows-specific bits |
 | `config.go` | Options and their defaults (`config.json`) |
 | `installer/fastpick.iss`, `tools/build.ps1` | The setup, and the build of both exes; pushing a `v*` tag builds and releases them on GitHub |

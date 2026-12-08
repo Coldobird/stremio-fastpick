@@ -61,7 +61,7 @@ func (u *StremioUI) OffReason() string {
 	// (what is needed to tell why: whether the setting is there, why it could not be written, which Stremio runs)
 	u.logOnce(Entry{"type": "refresh-off", "setting": RefreshSetting(), "settingErr": errString(err), "stremio": processPath(pids[0])})
 	if errors.Is(err, fs.ErrPermission) {
-		return "Run FastPick's setup again and click Yes when Windows asks"
+		return "Tap to see the newest list · to make it automatic, run FastPick's setup again and click Yes"
 	}
 	return "Restart Stremio to turn it back on"
 }
@@ -96,22 +96,14 @@ func (u *StremioUI) Showing(typ, id string) *bool {
 }
 
 // Addons: manifest links of the stream add-ons installed in the app (FastPick itself left out), or nil when it cannot
-// tell. Stremio keeps your profile, add-ons included, in its page's storage.
+// tell. Read from the app's storage on disk, so it works without the debug port.
 func (u *StremioUI) Addons() []string {
-	if !u.Reachable() {
+	links, err := storedAddons(stremioStorage())
+	if err != nil {
+		u.logOnce(Entry{"type": "addons", "err": "could not read the add-ons installed in Stremio: " + err.Error()})
 		return nil
 	}
-	r := u.run(`(() => {
-      const p = JSON.parse(localStorage.getItem('profile') || 'null');
-      if (!Array.isArray(p?.addons)) return 'no profile';
-      return JSON.stringify(p.addons.filter((a) => a.manifest?.id !== 'local.fastpick' &&
-        (a.manifest?.resources || []).some((r) => (r?.name || r) === 'stream')).map((a) => a.transportUrl));
-    })()`)
-	var links []string
-	if json.Unmarshal([]byte(r), &links) != nil {
-		u.logOnce(Entry{"type": "addons", "err": "could not read the add-ons installed in Stremio: " + r})
-		return nil
-	}
+	u.logOnce(Entry{"type": "addons", "found": len(links)})
 	return links
 }
 
