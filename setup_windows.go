@@ -212,8 +212,7 @@ func setup(dir string) error {
 		time.Sleep(1500 * time.Millisecond)
 	}
 	if firstTime {
-		// (a "stremio://127.0.0.1:7777/manifest.json" link makes Stremio ask for it over https, which fails)
-		openLink("stremio:///addons?addon=" + url.QueryEscape(manifestURL))
+		addToStremio()
 	} else if _, err := os.Stat(stremioExe); restart && err == nil {
 		_ = startDetached(stremioExe)
 	}
@@ -323,13 +322,37 @@ func openSettings() error {
 	return nil
 }
 
+// addToStremio opens Stremio's "install add-on" page for FastPick. Some Stremio installs never register stremio://
+// links: then the app gets the link the way that handler would pass it, and without the app a message says what to do.
+func addToStremio() {
+	// (a "stremio://127.0.0.1:7777/manifest.json" link makes Stremio ask for it over https, which fails)
+	link := "stremio:///addons?addon=" + url.QueryEscape(manifestURL)
+	if k, err := registry.OpenKey(registry.CLASSES_ROOT, `stremio\shell\open\command`, registry.QUERY_VALUE); err == nil {
+		k.Close()
+		openLink(link)
+		return
+	}
+	if _, err := os.Stat(stremioExe); err == nil && startDetached(stremioExe, link) == nil {
+		return
+	}
+	clip := fastpick.HiddenCommand("clip")
+	clip.Stdin = strings.NewReader(manifestURL)
+	_ = clip.Run()
+	message("FastPick is installed and running. To add it to Stremio, open Add-ons in Stremio, paste this address "+
+		"(it is already copied) into the search box and click Install:\n\n"+manifestURL, windows.MB_ICONINFORMATION)
+}
+
 // report: FastPick has no window, so an error is shown in a message box.
 func report(err error) {
 	if err == nil {
 		return
 	}
-	text, _ := windows.UTF16PtrFromString(err.Error())
-	title, _ := windows.UTF16PtrFromString("FastPick")
-	_, _ = windows.MessageBox(0, text, title, windows.MB_OK|windows.MB_ICONERROR)
+	message(err.Error(), windows.MB_ICONERROR)
 	os.Exit(1)
+}
+
+func message(text string, icon uint32) {
+	t, _ := windows.UTF16PtrFromString(text)
+	title, _ := windows.UTF16PtrFromString("FastPick")
+	_, _ = windows.MessageBox(0, t, title, windows.MB_OK|icon)
 }
